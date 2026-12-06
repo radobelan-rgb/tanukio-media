@@ -1,0 +1,7 @@
+Sounds in blocek-v4 a blocek-v5
+- Freesound #339508 "Receipt Printing" by culbertson, CC0 1.0
+- Freesound #345057 "epson receipt printer7" by azumarill, CC0 1.0
+- Freesound #413838 "Thermal Receipt Print & Cut" by twisterad3, CC0 1.0
+- Paper tear and chime: Earshot (MIT, learned from public-domain recordings)
+CC0 = no attribution needed; commercial use OK.
+- v5: chime = Earshot 'purchase chime'; room tone = quiet start of Freesound #339508 (CC0)
