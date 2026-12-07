@@ -30,14 +30,8 @@ def load_shot(shot):
         # drop the cropped purple card at the top: find first row below y=150 that is mostly light background
         import numpy as np
         a=np.asarray(s.convert('RGB')).astype(int)
-        y=150
-        while y<900:
-            row=a[y,60:-60]
-            purple=((row[:,2]-row[:,1])>12).mean()
-            if purple<0.05 and y>200:
-                # require a run of 20 clean rows
-                if all((((a[yy,60:-60,2]-a[yy,60:-60,1])>12).mean()<0.05) for yy in range(y,y+20)): break
-            y+=4
+        pr=[yy for yy in range(110,1200,2) if ((a[yy,60:-60,2]-a[yy,60:-60,1])>12).mean()>0.3]
+        y=(max(pr)+24) if pr else 110
         top=s.crop((0,0,s.width,110)); rest=s.crop((0,y,s.width,s.height))
         n=Image.new('RGBA',(s.width,110+rest.height)); n.paste(top,(0,0)); n.paste(rest,(0,110)); s=n
     return s
