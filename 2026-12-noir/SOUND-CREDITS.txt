@@ -1,0 +1,9 @@
+Case #0312 – sound credits (all sound effects CC0 1.0, verified on each Freesound page)
+- Camera shutter: "analog camera wind and shutter click #2" by jgrzinich – freesound.org/s/170139
+- Flashlight click: "Flashlight Clicking On.wav" by baidonovan – freesound.org/s/187335
+- Card from wallet: "pull card from wallet" by Detective_Lemons – freesound.org/s/841295
+- Marker circles: "Sharpie marker drawing circle 01.wav" by elliott.klein – freesound.org/s/321137
+- Reveal hit: "Big Far Explosion" by unfa – freesound.org/s/156500 (low-passed)
+- Coin spin: "386452" by janbezouska, Freesound, CC0 1.0 (https://freesound.org/people/janbezouska/sounds/386452/)
+- Stamp: "traditional stamp.wav" by I.fekry – freesound.org/s/470710
+Music: generated with ElevenLabs Music (instrumental). Voices: ElevenLabs v3 (AI) – disclose "Voice created with AI".
