@@ -1,0 +1,22 @@
+Tanukio brand colors (source: app/src/main/java/com/tanukio/app/ui/theme/Theme.kt, "Tanukio Mint" default theme)
+
+Light theme (default)
+  primary      #0F6B52   deep mint (buttons, accents)
+  onPrimary    #FFFFFF
+  background   #F7FCF9   pale mint white
+  surface      #E3F4EC   light mint cards
+  onSurface    #14302A   dark green-black text
+
+Dark theme
+  primary      #85CDB5   mint
+  onPrimary    #0B2A21
+  background   #17201D
+  surface      #21302B
+  onSurface    #E6F2EC
+
+Secondary / icon mint (app icon background gradient, used as secondary brand color)
+  #85CDB5  mint
+  #AADDC1  light mint
+
+Notes: res/values/colors.xml only holds Android template defaults (purple/teal) and is not the brand.
+The mascot wears a black hoodie with a dark green crossbody bag.
