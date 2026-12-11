@@ -261,30 +261,25 @@
     }
     ctx.restore();
 
-    // --- legs: short grey-brown fur legs, dark-brown socks with a zigzag fur edge, big dark feet with toes
-    if (legs) for (const sd of [-1, 1]) {
-      const M = (pts) => mir(pts, sd);
-      const leg = M(smooth([[4, -202 - DL], [112, -202 - DL], [116, -166 - DL * 0.75], [111, -122 - DL * 0.4], [101, -84], [97, -40], [45, -40], [42, -78], [34, -118 - DL * 0.35], [22, -150 - DL * 0.6], [8, -170 - DL * 0.85]]));
-      G.shape(ctx, leg, { fill: FUR, stroke: LINE, lw: 4.5, seed: seed + 5 + sd, amp: 0.5 });
-      ctx.save(); ctx.beginPath(); G.path(ctx, leg); ctx.clip();
-      G.shape(ctx, M([[28, -62], [38, -74], [47, -60], [58, -80], [68, -60], [80, -78], [90, -60], [101, -73], [114, -62], [114, -20], [28, -20]]), { fill: PAW, lw: 0, amp: 0, seed: seed + 6, second: false });
-      ctx.restore();
-      G.shape(ctx, leg, { stroke: LINE, lw: 4.5, seed: seed + 5 + sd, amp: 0.5 });
-      { const ky = -112 - DL * 0.42; G.line(ctx, M(quad([56, ky], [74, ky + 11], [92, ky - 2], 6)), { lw: 3, color: 'rgba(21,18,16,0.75)', seed: seed + 7 + sd, amp: 0.2 }); } // knee
-      G.shape(ctx, smooth(M([[36, -20], [44, -42], [66, -55], [100, -55], [130, -45], [147, -25], [142, -7], [114, 1], [62, 1], [40, -5]])), { fill: PAW, stroke: LINE, lw: 4.5, seed: seed + 8 + sd, amp: 0.4 });
-      for (const tx of [72, 97, 121]) G.line(ctx, M(quad([tx - 3, -1], [tx - 1, -11], [tx + 4, -17], 4)), { lw: 3, color: LINE, seed: seed + 9 + tx, amp: 0.3 });
-    }
-
-    // --- pelvis (v14): a little rounded fur bottom peeking out under the hoodie hem, crotch notch in the middle
+    // --- legs + pelvis (v14b): ONE fur silhouette - hips under the hoodie hem, rounded arch between the legs,
+    //     both legs down to the ankles; drawn and outlined as a single shape so no seams show in any style
     if (legs) {
-      const pv = smooth([[-116, -214 - DL], [116, -214 - DL], [124, -180 - DL], [116, -150 - DL], [80, -132 - DL], [44, -126 - DL], [24, -132 - DL], [10, -140 - DL], [0, -142 - DL], [-10, -140 - DL], [-24, -132 - DL], [-44, -126 - DL], [-80, -132 - DL], [-116, -150 - DL], [-124, -180 - DL]]);
-      G.shape(ctx, pv, { fill: FUR, stroke: LINE, lw: 4.5, seed: seed + 4, amp: 0.4 });
-      ctx.save(); ctx.beginPath(); G.path(ctx, pv); ctx.clip();
+      const half = [[0, -214 - DL], [116, -214 - DL], [124, -184 - DL], [119, -150 - DL], [113, -158], [101, -84], [97, -40],
+        [45, -40], [42, -78], [34, -118 - DL * 0.35], [25, -150 - DL * 0.55], [14, -136 - DL], [0, -142 - DL]];
+      const right = half.slice(1, -1), left = mir(right, -1).reverse();
+      const body = smooth([half[0], ...right, half[half.length - 1], ...left]);
+      G.shape(ctx, body, { fill: FUR, stroke: LINE, lw: 4.5, seed: seed + 5, amp: 0.4 });
+      ctx.save(); ctx.beginPath(); G.path(ctx, body); ctx.clip();
+      for (const sd of [-1, 1]) G.shape(ctx, mir([[28, -62], [38, -74], [47, -60], [58, -80], [68, -60], [80, -78], [90, -60], [101, -73], [114, -62], [114, -20], [28, -20]], sd), { fill: PAW, lw: 0, amp: 0, seed: seed + 6, second: false });
       ctx.fillStyle = 'rgba(40,25,15,0.18)'; ctx.fillRect(-130, -214 - DL, 260, 26);
       ctx.restore();
-      // outline: the hips on both sides and the rounded arch between the legs (the flat style drops strokes on filled shapes)
-      for (const sd of [-1, 1]) G.line(ctx, mir(spline([[112, -214 - DL], [123, -184 - DL], [118, -156 - DL], [110, -146 - DL]], 6), sd), { lw: 4.5, color: LINE, seed: seed + 13 + sd, amp: 0.3 });
-      G.line(ctx, spline([[30, -130 - DL], [12, -140 - DL], [0, -142 - DL], [-12, -140 - DL], [-30, -130 - DL]], 6), { lw: 4.5, color: LINE, seed: seed + 15, amp: 0.3 });
+      G.shape(ctx, body, { stroke: LINE, lw: 4.5, seed: seed + 5, amp: 0.4 }); // outline again (flat style drops strokes on fills)
+      for (const sd of [-1, 1]) {
+        const M = (pts) => mir(pts, sd);
+        { const ky = -112 - DL * 0.42; G.line(ctx, M(quad([56, ky], [74, ky + 11], [92, ky - 2], 6)), { lw: 3, color: 'rgba(21,18,16,0.75)', seed: seed + 7 + sd, amp: 0.2 }); } // knee
+        G.shape(ctx, smooth(M([[36, -20], [44, -42], [66, -55], [100, -55], [130, -45], [147, -25], [142, -7], [114, 1], [62, 1], [40, -5]])), { fill: PAW, stroke: LINE, lw: 4.5, seed: seed + 8 + sd, amp: 0.4 });
+        for (const tx of [72, 97, 121]) G.line(ctx, M(quad([tx - 3, -1], [tx - 1, -11], [tx + 4, -17], 4)), { lw: 3, color: LINE, seed: seed + 9 + tx, amp: 0.3 });
+      }
     }
     // ===== torso frame (leans / squashes about the hips): hoodie, bag, arms, head
     ctx.save();
