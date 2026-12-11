@@ -1,0 +1,1114 @@
+// "Every Money Trap the Middle Class Falls Into": intro + trap #9 (demo).
+// Flat dark look; chalk for the two calculation scenes. Every frame is a pure function of t.
+(function () {
+  const U = globalThis.U, G = globalThis.G, Ch = globalThis.Ch, S = globalThis.SCORE, Studio = globalThis.Studio;
+  const { clamp, lerp, ease } = U;
+  const { seg, wt, ev, line } = S;
+  const W = G.W, H = G.H;
+  const F = 'system-ui, sans-serif';
+  const FLAT = { wall: '#12352B', wall2: '#0F2D25', floor: '#0D2A22', door: '#1D4D3E', doorIn: '#25604D', gold: '#F2B33D', ink: '#FFF6E9', mute: '#9DBDAF', red: '#FF6B5E', paper: '#FFFDF7', paperInk: '#1E2A26', card: '#0A211B', green: '#3CCB8F', blue: '#6FC3FF' };
+  const CHALK = { ...FLAT, ink: '#F4EBD0', gold: '#FFD866', red: '#FF8A7A', green: '#9BE3B4', mute: '#B9CDBE' };
+  let C = FLAT;
+
+  const pop = (t, t0, d = 0.32) => (t < t0 ? 0 : ease.outBack(clamp((t - t0) / d), 2.2));
+  const fade = (t, t0, d = 0.25) => clamp((t - t0) / d);
+  const io = (t, t0, d) => ease.inOutQuad(clamp((t - t0) / d));
+  const hit = (t, t0, k = 7) => (t < t0 ? 0 : Math.exp(-(t - t0) * k));
+  const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
+  const txt = (ctx, s, x, y, size, color, o = {}) => G.text(ctx, s, x, y, { size, weight: 900, color, fam: F, align: 'center', ...o });
+  const outline = (ctx, x, y, w, h, r, color, lw, seed) => G.rrect(ctx, x, y, w, h, r, { stroke: color, lw, seed });
+  function cam(ctx, k, cx, cy, fn) { ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-cx, -cy); fn(); ctx.restore(); }
+  function scaled(ctx, x, y, k, fn) { if (k <= 0.001) return; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); fn(); ctx.restore(); }
+
+  function bg(ctx, floorY = 800) {
+    G.bg(ctx, C.wall);
+    if (G.styleName === 'flat') {
+      const g = ctx.createRadialGradient(W / 2, 420, 100, W / 2, 420, 1300);
+      g.addColorStop(0, '#17443A'); g.addColorStop(1, C.wall2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (floorY) { ctx.fillStyle = C.floor; ctx.fillRect(0, floorY, W, H - floorY); }
+    }
+  }
+
+  // ---------- the bill counter ----------
+  function billValue(t) {
+    if (t < ev.billUp) return 0;
+    if (t < ev.billReset) return 108700 * ease.outCubic(clamp((t - ev.billUp) / 1.3));
+    if (t < ev.stamp) return 108700 * (1 - ease.outCubic(clamp((t - ev.billReset) / 0.5)));
+    if (t < ev.stamp8) return 1950 * ease.outCubic(clamp((t - ev.stamp) / 0.5));
+    if (t < ev.stamp7) return 1950 + 2500 * ease.outCubic(clamp((t - ev.stamp8) / 0.5));
+    if (t < ev.stamp6) return 4450 + 3600 * ease.outCubic(clamp((t - ev.stamp7) / 0.5));
+    return 8050 + 4000 * ease.outCubic(clamp((t - ev.stamp6) / 0.5));
+  }
+  function bill(ctx, t, cx, cy, k) {
+    const p = Math.max(hit(t, ev.billUp + 1.3), hit(t, ev.stamp + 0.5), hit(t, ev.stamp8 + 0.5), hit(t, ev.stamp7 + 0.5), hit(t, ev.stamp6 + 0.5));
+    scaled(ctx, cx, cy, k * (1 + 0.1 * p), () => {
+      G.rrect(ctx, -300, -84, 600, 168, 26, { fill: C.card, seed: 12 });
+      outline(ctx, -300, -84, 600, 168, 26, C.gold, 5, 12);
+      txt(ctx, "SAM'S 10-YEAR BILL", 0, -28, 38, C.ink, { weight: 800 });
+      const v = billValue(t);
+      if (t < ev.billUp) { // the open question: digits keep rolling until the reveal
+        txt(ctx, '$1', -196, 58, 86, C.gold);
+        ['?', '?', ',', '?', '?', '?'].forEach((c, d) => txt(ctx, c, -92 + d * 58 - (d > 2 ? 22 : 0) + (d === 2 ? -6 : 0), 58 - (c === '?' ? 9 * Math.max(0, Math.sin(t * 5 - d * 0.7)) : 0), 86, c === '?' ? C.red : C.gold));
+      } else txt(ctx, money(v), 0, 54, 86, v > 0 ? C.red : C.gold);
+    });
+  }
+  const CORNER = [1610, 118, 0.86];
+  function cornerBill(ctx, t) { bill(ctx, t, ...CORNER); }
+
+  // ---------- doors ----------
+  const DX = (i) => 200 + i * 190; // i = 0..8 are doors #9..#1
+  const DFLOOR = 800;
+  function door(ctx, t, i, { open = 0, glow = null, locked = false, a = 1, tag = null } = {}) {
+    const x = DX(i), w = 140, h = 320, y = DFLOOR - h;
+    scaled(ctx, x, DFLOOR, a, () => {
+      ctx.translate(-x, -DFLOOR);
+      G.rrect(ctx, x - w / 2 - 10, y - 10, w + 20, h + 10, 6, { fill: '#0A211B', seed: 20 + i });
+      if (open > 0) {
+        G.rrect(ctx, x - w / 2, y, w, h, 4, { fill: glow || '#051511', seed: 30 + i });
+        if (glow) { const g = ctx.createRadialGradient(x, y + h / 2, 10, x, y + h / 2, 420); g.addColorStop(0, 'rgba(111,195,255,0.45)'); g.addColorStop(1, 'rgba(111,195,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - 420, y - 260, 840, 840); }
+      }
+      const dw = w * (1 - 0.72 * open);
+      const col = locked ? C.red : C.door, col2 = locked ? '#E2574B' : C.doorIn;
+      G.rrect(ctx, x - w / 2, y, dw, h, 4, { fill: col, seed: 40 + i });
+      G.rrect(ctx, x - w / 2 + 16 * (dw / w), y + 18, dw - 32 * (dw / w), 120, 4, { fill: col2, seed: 60 + i });
+      G.rrect(ctx, x - w / 2 + 16 * (dw / w), y + 158, dw - 32 * (dw / w), 140, 4, { fill: col2, seed: 80 + i });
+      G.ellipse(ctx, x - w / 2 + dw - 20 * (dw / w), y + 170, 8, 8, { fill: C.gold, seed: 90 + i });
+      if (locked) { G.ellipse(ctx, x, y + 150, 22, 24, { stroke: C.paper, lw: 8, seed: 5 }); G.rrect(ctx, x - 30, y + 148, 60, 50, 8, { fill: C.paper, seed: 6 }); }
+      // sign
+      const sy = y - 62;
+      ctx.save(); ctx.translate(x, sy - 22); ctx.rotate(Math.sin(i * 2.3) * 0.03 + Math.sin(t * 1.7 + i * 1.3) * 0.035); ctx.translate(0, 22);
+      G.rrect(ctx, -70, -22, 140, 44, 8, { fill: locked ? C.paper : C.gold, seed: 110 + i });
+      txt(ctx, locked ? '? ? ?' : 'GOOD IDEA', 0, 8, 21, locked ? '#C23B30' : C.paperInk, { weight: 800 });
+      ctx.restore();
+    });
+    if (tag) scaled(ctx, x, y + 60, tag.k, () => { ctx.rotate(-0.12); G.rrect(ctx, -78, -30, 156, 60, 8, { fill: C.paper, stroke: C.red, lw: 5, seed: 7 }); txt(ctx, tag.text, 0, 12, 34, '#C23B30'); });
+  }
+  function number(ctx, i, k) { scaled(ctx, DX(i), DFLOOR - 440, k, () => txt(ctx, '#' + (9 - i), 0, 0, 44, i === 8 ? C.red : C.ink)); }
+
+  function coin(ctx, x, y, r, seed = 1) {
+    G.ellipse(ctx, x, y, r, r, { fill: C.gold, stroke: '#B77F14', lw: 3, seed });
+    txt(ctx, '$', x, y + r * 0.42, r * 1.2, '#7A5200');
+  }
+
+  // ---------- Sam ----------
+  function payslip(ctx, [x, y], k = 1) {
+    scaled(ctx, x + 45, y - 78, k, () => {
+      ctx.rotate(0.07);
+      G.rrect(ctx, -105, -90, 210, 180, 8, { fill: C.paper, seed: 7 });
+      txt(ctx, 'PAYSLIP', 0, -52, 24, C.paperInk, { weight: 800 });
+      G.line(ctx, [[-80, -36], [80, -36]], { color: C.paperInk, lw: 2, seed: 8 });
+      txt(ctx, '$4,200', 0, 22, 50, '#17604A');
+      txt(ctx, 'take-home / month', 12, 60, 18, C.paperInk, { weight: 600 });
+      // thumb in front of the card so the paw grips it
+      ctx.save(); ctx.translate(-100, 70); ctx.rotate(0.3);
+      G.rrect(ctx, -13, -30, 26, 52, 13, { fill: '#43362B', seed: 9 });
+      ctx.lineWidth = 4; ctx.strokeStyle = '#16110E'; ctx.beginPath(); ctx.roundRect(-13, -30, 26, 52, 13); ctx.stroke();
+      ctx.restore();
+    });
+  }
+  const SAM_STYLE = { skin: '#E0A982', hair: '#4A2E1A', hairStyle: 'short', facialHair: 'stubble', outfit: 'shirt', shirt: '#7FB3D5', collar: '#FFFFFF', bottoms: 'pants', shorts: '#2E3B4E', build: 'regular', shoes: '#3A2A22' };
+  const FACE = { confident: ['normal', 'neutral', 'smirk'], proud: ['happy', 'up', 'grin'], realization: ['wide', 'worried', 'o'], deadpan: ['normal', 'neutral', 'flat'], disappointed: ['normal', 'worried', 'wavy'], sly: ['normal', 'determined', 'smirk'] };
+  const GEST = { crossed: 'akimbo', point: 'point', talk: 'shrug', shrug: 'shrug', tense: 'facepalm', slump: undefined, neutral: undefined, hold: undefined };
+  function samHuman(ctx, t, o) {
+    const [eyes, brows, mouth] = FACE[o.expr] || FACE.confident;
+    const pose = typeof o.pose === 'object' ? o.pose.to : o.pose;
+    const s = (o.s || 1) * 1.55;
+    const p = { x: o.x, y: o.y, s, sx: o.sx, pose: 'stand', style: SAM_STYLE, eyes, brows, mouth, blink: o.blink, sweat: o.sweat, gesture: GEST[pose], look: o.sx === -1 ? -0.5 : 0.4 };
+    if (pose === 'slump') { p.headY = 14; p.headRot = 0.08; }
+    if (o.handL) { p.gesture = undefined; p.handR = [o.x + 150 * s, o.y - 330 * s]; }
+    Ch.person(ctx, p);
+    return { handL: [o.x + 60 * s, o.y - 330 * s] };
+  }
+  const PAYSLIP_POSE = { chest: 0.4, headRot: -0.03, handR: [185, -385], gripR: 'hold' };
+  function act(ctx, t, keys, base) { return Ch.tanukiAct(ctx, t, keys, { y: 985, ...base, s: (base.s || 1) * 0.86 }); }
+  function sam(ctx, t, o) {
+    if (globalThis.HUMAN_SAM) { const b = Math.sin(t * 2.2) * 0.004; return samHuman(ctx, t, { y: 985, s: 1, sy: 1 + b, blink: (t % 3.7) < 0.12 ? 1 : 0, ...o }); }
+    const b = Math.sin(t * 2.2) * 0.004;
+    return Ch.tanuki(ctx, { y: 985, s: 1, sy: 1 + b, tail: -0.35 + 0.2 * Math.sin(t * 3), blink: (t % 3.7) < 0.12 ? 1 : 0, ...o });
+  }
+
+  // ================= INTRO =================
+  function sH0(ctx, t) { // HOOK: Sam is about to lose over $100,000. And Sam is the careful one.
+    bg(ctx);
+    const z = 1 + 0.04 * io(t, 0, 6);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+    const tD = wt('h0', 'dollars'), tC = wt('h0', 'careful');
+    act(ctx, t, [
+      { t: -0.3, pose: 'shock', expr: 'realization', sweat: 1 },
+      { t: wt('h0', 'lose') - 0.05, pose: 'shock', expr: 'realization', anim: 'stagger', sweat: 1, dur: 0.22 },
+      { t: wt('h0', 'and') - 0.1, pose: 'crossed', expr: 'confident' },
+      { t: tC - 0.1, pose: 'crossed', expr: 'proud', anim: 'nod' },
+    ], { x: 420, s: 1.15 });
+    // the money: rolls up from the very first frame, lands on 100,000 on "dollars"
+    const u = clamp(t / Math.max(0.5, tD - 0.05));
+    const v = u >= 1 ? 100000 : 9000 + 91000 * ease.outCubic(u);
+    const sh = 12 * hit(t, tD, 6);
+    ctx.save(); ctx.translate(U.noise1(t * 40, 3) * sh, U.noise1(t * 40, 4) * sh);
+    txt(ctx, 'SAM WILL LOSE', 1250, 300, 72, C.gold, { weight: 900 });
+    const k = 1 + 0.12 * hit(t, tD, 5);
+    scaled(ctx, 1270, 500, k, () => txt(ctx, money(v) + (u >= 1 ? '+' : ''), 0, 0, 185, C.red));
+    txt(ctx, 'in the next 10 years', 1250, 640, 64, C.ink, { weight: 800 });
+    ctx.restore();
+    // ...and Sam is the careful one
+    const kc = pop(t, tC - 0.05);
+    scaled(ctx, 1250, 830, kc, () => {
+      G.rrect(ctx, -350, -62, 700, 124, 62, { fill: C.gold, seed: 91 });
+      G.line(ctx, [[-300, 0], [-276, 26], [-236, -28]], { color: C.paperInk, lw: 14, seed: 92 });
+      txt(ctx, 'THE CAREFUL ONE', 45, 20, 56, C.paperInk);
+    });
+    ctx.restore();
+  }
+
+  function sI0(ctx, t) { // Sam, 34, $4,200, never done anything stupid
+    bg(ctx);
+    const z = 1 + 0.03 * io(t, 0, 8);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+    const tk = act(ctx, t, [
+      { t: 0, pose: 'neutral', expr: 'confident' },
+      { t: wt('i0', 'sam') - 0.1, pose: 'wave', expr: 'proud', anim: 'wave' },
+      { t: wt('i0', 'four') - 0.25, pose: PAYSLIP_POSE, expr: 'confident' },
+      { t: wt('i0', 'never') - 0.1, pose: PAYSLIP_POSE, expr: 'proud', anim: 'nod' },
+    ], { x: 420, s: 1.15 });
+    payslip(ctx, tk.handR, pop(t, wt('i0', 'four') - 0.1));
+    scaled(ctx, 800, 250, pop(t, 0.1), () => { G.rrect(ctx, -170, -52, 340, 104, 52, { fill: C.gold, seed: 3 }); txt(ctx, 'SAM, 34', 0, 22, 62, C.paperInk); });
+    bill(ctx, t, 1380, 250, 1.1 * pop(t, 0.25));
+    scaled(ctx, 1380, 405, pop(t, 1.5) * (1 - fade(t, wt('i0', 'never') - 0.3, 0.25)), () => txt(ctx, 'the price of 9 “sensible” decisions', 0, 0, 52, C.ink));
+    const a = wt('i0', 'never');
+    ['Never did', 'anything stupid', 'with money.'].forEach((s, i) => {
+      const k = pop(t, a + i * 0.42);
+      scaled(ctx, 1300, 520 + i * 110, k, () => txt(ctx, s, 0, 0, 92, i === 1 ? C.gold : C.ink));
+    });
+    ctx.restore();
+  }
+
+  function icon(ctx, kind) {
+    if (kind === 0) { // dice
+      G.rrect(ctx, -80, -80, 160, 160, 26, { fill: C.paper, seed: 1 });
+      for (const [x, y] of [[-40, -40], [40, 40], [0, 0], [-40, 40], [40, -40]]) G.ellipse(ctx, x, y, 14, 14, { fill: C.paperInk, seed: 2 });
+    } else if (kind === 1) { // a chart that peaks and crashes
+      G.rrect(ctx, -95, -80, 190, 160, 18, { fill: C.card, stroke: C.mute, lw: 4, seed: 3 });
+      G.line(ctx, [[-70, 45], [-35, 10], [-10, 25], [25, -55], [45, -20], [70, 50]], { color: C.gold, lw: 9, seed: 4 });
+      coin(ctx, 25, -62, 20, 5);
+    } else { // handbag
+      G.ellipse(ctx, 0, -50, 46, 50, { stroke: C.gold, lw: 10, seed: 6 });
+      G.rrect(ctx, -90, -40, 180, 125, 22, { fill: '#C96F4A', seed: 7 });
+      G.rrect(ctx, -22, -6, 44, 30, 6, { fill: C.gold, seed: 8 });
+    }
+  }
+  function sI1(ctx, t) { // No gambling. No crypto. No designer bags.
+    bg(ctx);
+    act(ctx, t, [
+      { t: 0, pose: 'crossed', expr: 'proud' },
+      { t: wt('i1', 'gambling') - 0.1, pose: 'crossed', expr: 'deadpan', anim: 'shake' },
+      { t: wt('i1', 'crypto') - 0.05, pose: 'crossed', expr: 'deadpan', anim: 'shake' },
+      { t: wt('i1', 'designer') - 0.05, pose: 'crossed', expr: 'sly', anim: 'shake' },
+    ], { x: 330 });
+    bill(ctx, t, 1380, 190, 0.8);
+    const ws = [wt('i1', 'gambling'), wt('i1', 'crypto'), wt('i1', 'designer')];
+    const done = [ws[0] + 0.35, ws[1] + 0.9, ws[2] + 0.7];
+    const labels = ['GAMBLING', 'CRYPTO AT THE TOP', 'DESIGNER BAGS'];
+    ws.forEach((w0, i) => {
+      const x = 860 + i * 370, y = 520;
+      scaled(ctx, x, y, pop(t, w0 - 0.15), () => {
+        icon(ctx, i);
+        txt(ctx, labels[i], 0, 150, 30, C.mute, { weight: 800 });
+        const k = pop(t, done[i], 0.22);
+        if (k > 0) { // "NO" strike
+          ctx.save(); ctx.scale(k, k); ctx.rotate(-0.1);
+          G.rrect(ctx, -80, -38, 160, 76, 12, { fill: C.green, seed: 9 }); txt(ctx, 'NO', 0, 22, 62, C.paperInk);
+          ctx.restore();
+        }
+      });
+    });
+  }
+
+  function sI2(ctx, t) { // ...lose almost $109,000. More than two years of salary.
+    bg(ctx);
+    const fell = t > ev.billUp + 0.5;
+    const drop = io(t, ev.billUp + 0.3, 0.5);
+    const sh = 14 * hit(t, ev.billUp + 1.3, 6);
+    ctx.save(); ctx.translate(U.noise1(t * 40, 1) * sh, U.noise1(t * 40, 2) * sh);
+    void drop;
+    act(ctx, t, [
+      { t: 0, pose: 'crossed', expr: 'sly' },
+      { t: wt('i2', 'yet'), pose: 'think', expr: 'deadpan', look: 1 },
+      { t: ev.billUp - 0.05, pose: 'shock', expr: 'realization', anim: 'stagger', sweat: 1, dur: 0.22 },
+      { t: wt('i2', 'nine') + 0.3, pose: 'facepalm', expr: 'disappointed', sweat: 1 },
+      { t: wt('i2', 'more'), pose: 'sad', expr: 'disappointed', droop: 0.6, dur: 0.5 },
+    ], { x: 330 });
+    txt(ctx, 'OVER THE NEXT 10 YEARS', 1190, 190, 44, C.mute, { weight: 800, alpha: fade(t, wt('i2', 'over')) });
+    { const m = io(t, seg.i2[0], 0.6); bill(ctx, t, lerp(1380, 1190, m), lerp(190, 360, m), lerp(0.8, 1.25, m)); }
+    // 26 months of salary
+    const t0 = wt('i2', 'more') - 0.1;
+    if (t >= t0) {
+      txt(ctx, '= 26 MONTHS OF SALARY', 1190, 600, 46, C.ink, { alpha: fade(t, t0) });
+      for (let i = 0; i < 26; i++) {
+        const k = pop(t, t0 + 0.15 + i * 0.045, 0.2);
+        const x = 780 + (i % 13) * 63, y = 660 + Math.floor(i / 13) * 76;
+        scaled(ctx, x + 28, y + 30, k, () => { G.rrect(ctx, -26, -30, 52, 60, 8, { fill: C.red, seed: 200 + i }); G.rrect(ctx, -26, -30, 52, 16, 6, { fill: '#C23B30', seed: 230 + i }); });
+      }
+    }
+    ctx.restore();
+  }
+
+  function doorsRow(ctx, t, o = {}) {
+    for (let i = 0; i < 9; i++) door(ctx, t, i, o.each ? o.each(i) : {});
+  }
+  function sI3(ctx, t) { // Not to scams. To nine decisions...
+    bg(ctx);
+    const a = wt('i3', 'nine');
+    txt(ctx, 'Not to scams.', W / 2, 150, 84, C.ink, { alpha: fade(t, wt('i3', 'not')) * (1 - fade(t, a - 0.3, 0.3)) });
+    txt(ctx, 'To 9 decisions everyone calls sensible.', W / 2, 130, 72, C.gold, { alpha: fade(t, a - 0.1, 0.3) });
+    const pan = io(t, a, seg.i3[1] - a - 0.3);
+    cam(ctx, 1.5, lerp(DX(0) + 430, DX(8) - 430, pan), 560, () => doorsRow(ctx, t, { each: (i) => ({ a: pop(t, a + i * 0.14) }) }));
+    // who approves: bank, dealer, friends
+    const who = [['THE BANK', wt('i3', 'bank')], ['THE CAR DEALER', wt('i3', 'car')], ['YOUR FRIENDS', wt('i3', 'most')]];
+    who.forEach(([s, w0], i) => scaled(ctx, 400 + i * 560, 990, pop(t, w0), () => { G.rrect(ctx, -250, -50, 500, 100, 50, { fill: C.card, seed: 300 + i }); outline(ctx, -250, -50, 500, 100, 50, C.green, 5, 300 + i); txt(ctx, '✓ ' + s, 0, 18, 50, C.green); }));
+  }
+
+  function sI4(ctx, t) { // rank all nine... watch the counter
+    bg(ctx);
+    const a = wt('i4', 'rank');
+    const back = io(t, seg.i4[0], 0.9);
+    cam(ctx, lerp(1.5, 1, back), lerp(DX(8) - 430, W / 2, back), lerp(560, H / 2, back), () => {
+      doorsRow(ctx, t);
+      for (let i = 0; i < 9; i++) number(ctx, i, pop(t, a + i * 0.1));
+    });
+    for (let i = 0; i < 9; i++) scaled(ctx, DX(i), 872, pop(t, wt('i4', 'price') + i * 0.07), () => { ctx.rotate(Math.sin(i * 1.9) * 0.08 + Math.sin(t * 2 + i) * 0.03); G.rrect(ctx, -80, -38, 160, 76, 10, { fill: C.paper, seed: 400 + i }); txt(ctx, '$ ?', 0, 20, 54, '#C23B30'); });
+    const c0 = wt('i4', 'cheapest'), c1 = wt('i4', 'most');
+    txt(ctx, 'CHEAPEST', DX(0) + 60, 1000, 50, C.mute, { alpha: fade(t, c0) });
+    txt(ctx, 'MOST EXPENSIVE', DX(8) - 150, 1000, 50, C.red, { alpha: fade(t, c1) });
+    if (t > c0) { const k = io(t, c0, c1 - c0 + 0.4); G.line(ctx, [[DX(0) + 220, 984], [lerp(DX(0) + 220, DX(8) - 400, k), 984]], { color: C.mute, lw: 6, seed: 4 }); }
+    // counter flies to its corner
+    const m = io(t, ev.billReset - 0.1, 0.7), sh = pop(t, wt('i4', 'put') - 0.2);
+    bill(ctx, t, lerp(W / 2, CORNER[0], m), lerp(140, CORNER[1], m), lerp(0.95, CORNER[2], m) * sh);
+    const up = wt('i4', 'only');
+    if (t > up) { const y = 240 - 14 * Math.abs(Math.sin((t - up) * 5)); G.poly(ctx, [[CORNER[0], y - 30], [CORNER[0] + 34, y + 14], [CORNER[0] - 34, y + 14]], { fill: C.red, seed: 9 }); }
+  }
+
+  function threads(ctx, t, t0) {
+    [1, 2, 3, 6, 7].forEach((i, n) => { // doors #8 #7 #6 #3 #2
+      const k = io(t, t0 + n * 0.16, 0.45); if (k <= 0) return;
+      const x0 = DX(8), y0 = DFLOOR - 395, x1 = DX(i), pts = [];
+      for (let s = 0; s <= 20 * k; s++) { const u = s / 20; pts.push([lerp(x0, x1, u), y0 - 40 - Math.sin(Math.PI * u) * (70 + (8 - i) * 22)]); }
+      if (pts.length > 1) G.line(ctx, pts, { color: C.red, lw: 5, seed: 50 + i });
+      if (k >= 1) G.ellipse(ctx, x1, y0 - 40, 9, 9, { fill: C.red, seed: 70 + i });
+    });
+  }
+  function sI5(ctx, t) { // number one is a single question, behind five of the other eight
+    bg(ctx);
+    const lk = t >= ev.lock;
+    const th = wt('i5', 'hiding');
+    const close = lk ? 1 - io(t, th - 0.5, 0.7) : 0;
+    cam(ctx, lerp(1, 2.2, close), lerp(W / 2, DX(8) - 110, close), lerp(H / 2, 520, close), () => {
+      doorsRow(ctx, t, { each: (i) => ({ locked: i === 8 && lk }) });
+      for (let i = 0; i < 9; i++) number(ctx, i, 1);
+      const g = hit(t, ev.lock, 5);
+      if (g > 0.01) { ctx.save(); ctx.globalAlpha = g * 0.5; ctx.fillStyle = C.red; ctx.fillRect(DX(8) - 120, 300, 240, 520); ctx.restore(); }
+      threads(ctx, t, th);
+    });
+    { const ba = fade(t, wt('i5', 'not')); if (ba > 0) { ctx.save(); ctx.globalAlpha = 0.88 * ba; const gr = ctx.createLinearGradient(0, 880, 0, 960); gr.addColorStop(0, 'rgba(8,28,22,0)'); gr.addColorStop(1, 'rgba(8,28,22,1)'); ctx.fillStyle = gr; ctx.fillRect(0, 880, W, 80); ctx.fillStyle = 'rgba(8,28,22,1)'; ctx.fillRect(0, 960, W, H - 960); ctx.restore(); } }
+    txt(ctx, 'Not a purchase.', 560, 985, 76, C.ink, { alpha: fade(t, wt('i5', 'not')) });
+    txt(ctx, 'One question.', 1250, 985, 76, C.red, { alpha: fade(t, wt('i5', 'single')) });
+    cornerBill(ctx, t);
+  }
+
+  function sI6(ctx, t) { // we start small: door 9 opens, a coin rolls out
+    bg(ctx);
+    const z = io(t, seg.i6[0], 1.6);
+    const k = lerp(1, 2.1, z), cx = lerp(W / 2, DX(0) + 190, z), cy = lerp(H / 2, 540, z);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-cx, -cy);
+    const op = io(t, ev.doorOpen - 0.5, 0.5);
+    doorsRow(ctx, t, { each: (i) => ({ locked: i === 8, open: i === 0 ? op : 0 }) });
+    for (let i = 0; i < 9; i++) number(ctx, i, 1 - z);
+    const c = clamp((t - ev.doorOpen) / 0.9);
+    if (c > 0) { const x = DX(0) + 20 + 170 * c, y = DFLOOR - 26 - Math.abs(Math.sin(c * Math.PI * 2.5)) * 60 * (1 - c); coin(ctx, x, y, 26, 3); }
+    ctx.restore();
+    cornerBill(ctx, t);
+  }
+
+  // ================= TRAP #9 =================
+  function chapter(ctx, t) {
+    const a = ev.chapter, k = 1.45 * pop(t, a, 0.3), out = 1 - fade(t, a + 4, 0.3);
+    if (out <= 0) return;
+    ctx.save(); ctx.globalAlpha = out;
+    scaled(ctx, 380, 175, k, () => { G.rrect(ctx, -220, -90, 440, 180, 22, { fill: C.gold, seed: 5 }); txt(ctx, 'TRAP #9', 0, -8, 72, C.paperInk); txt(ctx, 'The reward card', 0, 52, 38, C.paperInk, { weight: 800 }); });
+    ctx.restore();
+  }
+  function creditCard(ctx, x, y, k, rot, label = '1% BACK') {
+    scaled(ctx, x, y, k, () => {
+      ctx.rotate(rot);
+      G.rrect(ctx, -250, -158, 500, 316, 28, { fill: '#1E7559', stroke: '#3CCB8F', lw: 5, seed: 11 });
+      G.rrect(ctx, -200, -80, 84, 62, 10, { fill: C.gold, seed: 12 });
+      txt(ctx, label, 20, 70, 76, C.paper);
+      txt(ctx, 'SAM  •••• 4200', -60, 128, 28, '#BFE9D6', { weight: 700 });
+    });
+  }
+  function jar(ctx, x, y, fill, label) {
+    G.rrect(ctx, x - 95, y - 210, 190, 210, 26, { fill: 'rgba(255,255,255,0.12)', seed: 21 }); outline(ctx, x - 95, y - 210, 190, 210, 26, C.ink, 6, 21); G.rrect(ctx, x - 105, y - 232, 210, 26, 10, { fill: C.ink, seed: 22 });
+    const n = Math.round(fill * 12);
+    for (let i = 0; i < n; i++) coin(ctx, x - 55 + (i % 4) * 37 + (Math.floor(i / 4) % 2) * 10, y - 26 - Math.floor(i / 4) * 40, 20, 40 + i);
+    if (label) txt(ctx, label, x, y + 86, 84, C.green);
+  }
+  function sN0(ctx, t) { // 1% back, $12,000 a year, $120 back. Free money.
+    bg(ctx);
+    act(ctx, t, [
+      { t: 0, pose: 'present', expr: 'confident' },
+      { t: wt('n0', 'twelve') - 0.1, pose: 'point', expr: 'confident' },
+      { t: wt('n0', 'free') - 0.1, pose: 'thumbs', expr: 'proud', anim: 'bounce' },
+    ], { x: 300, s: 0.95 });
+    creditCard(ctx, 1000, 440, pop(t, line.n0.t), -0.06 + Math.sin(t * 1.5) * 0.01);
+    txt(ctx, '$12,000 a year × 1%', 1000, 720, 64, C.ink, { alpha: fade(t, wt('n0', 'twelve')) });
+    const a = wt('n0', 'one', 1), f = clamp((t - a) / 1.6);
+    if (t > wt('n0', 'twelve')) jar(ctx, 1560, 760, f, f > 0 ? '+' + money(120 * f) : null);
+    for (let i = 0; i < 12; i++) { // coins arc from the card into the jar
+      const u = clamp((t - a - i * 0.12) / 0.5); if (u <= 0 || u >= 1) continue;
+      coin(ctx, lerp(1200, 1560, u), lerp(440, 560, u) - Math.sin(Math.PI * u) * 170, 20, i);
+    }
+    const fm = pop(t, wt('n0', 'free'));
+    scaled(ctx, 1560, 330, fm, () => { ctx.rotate(-0.08); outline(ctx, -260, -70, 520, 130, 16, C.gold, 9, 77); txt(ctx, 'FREE MONEY', 0, 22, 74, C.gold); });
+    chapter(ctx, t);
+    cornerBill(ctx, t);
+  }
+
+  function pipe(ctx, x0, x1, y) {
+    G.rrect(ctx, x0, y - 44, x1 - x0, 88, 10, { fill: '#2B6B58', stroke: '#3CCB8F', lw: 4, seed: 31 });
+    G.rrect(ctx, x1 - 26, y - 58, 40, 116, 8, { fill: '#3CCB8F', seed: 32 });
+  }
+  function sN1(ctx, t) { // the points are not a gift. Somebody pays for them.
+    bg(ctx);
+    const m = io(t, line.n1.t, 1.1), dx = 430 * m;
+    ctx.save(); ctx.translate(dx, 0);
+    pipe(ctx, -700, 640, 420);
+    for (let i = 0; i < 7; i++) { const u = ((t * 0.5 + i / 7) % 1); coin(ctx, lerp(-600, 600, u), 420 + Math.sin(u * 30) * 4, 20, i); }
+    creditCard(ctx, 900, 420, 1, -0.06);
+    jar(ctx, 1480 - dx * 0.3, 760, 1, '+$120');
+    ctx.restore();
+    const q = pop(t, wt('n1', 'not') - 0.1);
+    scaled(ctx, 520, 190, q * (1 - fade(t, wt('n1', 'somebody') - 0.2, 0.2)), () => txt(ctx, 'Not a gift.', 0, 0, 84, C.ink));
+    scaled(ctx, 620, 190, pop(t, wt('n1', 'somebody')), () => txt(ctx, 'Somebody pays for them.', 0, 0, 84, C.red));
+    scaled(ctx, 150, 640, pop(t, wt('n1', 'somebody') + 0.3), () => txt(ctx, '?', 0, 0, 200, C.red));
+    cornerBill(ctx, t);
+  }
+
+  const SK = Ch.SKIN_TONES || [];
+  const PEOPLE = [
+    { skin: SK[1], hair: '#2B1B12', hairStyle: 'short', outfit: 'hoodie', shirt: '#C96F4A', bottoms: 'pants', shorts: '#26343A' },
+    { skin: SK[3], hair: '#111111', hairStyle: 'curly', outfit: 'tee', shirt: '#6FA8DC', bottoms: 'pants', shorts: '#2C2C3A' },
+    { skin: SK[0], hair: '#B5651D', hairStyle: 'ponytail', outfit: 'shirt', shirt: '#E8D9BC', bottoms: 'pants', shorts: '#3A2F2A' },
+    { skin: SK[4], hair: '#222222', hairStyle: 'buzz', outfit: 'tee', shirt: '#B59AE0', bottoms: 'pants', shorts: '#2A3A33' },
+    { skin: SK[2], hair: '#4A2E1A', hairStyle: 'bun', outfit: 'suit', robe: '#2E4057', trim: '#F2B33D', bottoms: 'pants', shorts: '#2E4057' },
+    { skin: SK[5], hair: '#000000', hairStyle: 'short', outfit: 'shirt', shirt: '#9BD3B4', bottoms: 'pants', shorts: '#30303A', glasses: 'round' },
+  ];
+  function groups(ctx, t, flow, ly = 300) {
+    for (let i = 0; i < 3; i++) {
+      Ch.person(ctx, { x: 250 + i * 150, y: 900 - (i % 2) * 30, pose: 'stand', s: 0.72, style: PEOPLE[i], mouth: flow > 0.3 ? 'wavy' : 'flat', brows: flow > 0.3 ? 'worried' : 'neutral', eyes: 'normal', look: 0.6 });
+      Ch.person(ctx, { x: 1370 + i * 150, y: 900 - (i % 2) * 30, pose: 'stand', s: 0.72, style: PEOPLE[3 + i], mouth: flow > 0.3 ? 'grin' : 'smile', eyes: flow > 0.3 ? 'happy' : 'normal', look: -0.6, gesture: flow > 0.6 && i === 1 ? 'cheer' : undefined });
+    }
+    scaled(ctx, 400, ly, 1, () => { G.rrect(ctx, -250, -44, 500, 88, 14, { fill: C.red, seed: 41 }); txt(ctx, 'LEAVE SOME UNPAID', 0, 15, 42, C.paperInk); });
+    scaled(ctx, 1520, ly, 1, () => { G.rrect(ctx, -210, -44, 420, 88, 14, { fill: C.green, seed: 42 }); txt(ctx, 'PAY IT ALL OFF', 0, 15, 42, C.paperInk); });
+    if (flow > 0) for (let i = 0; i < 14; i++) {
+      const u = ((t * 0.45 + i / 14) % 1); if (u > flow) continue;
+      coin(ctx, lerp(520, 1400, u), 640 - Math.sin(Math.PI * u) * 150, 20, i);
+    }
+  }
+  function sN2(ctx, t) { // the Fed measured it: ~$15 billion a year moves between the groups
+    bg(ctx, 860);
+    const a = wt('n2', 'mostly') - 0.4;
+    groups(ctx, t, clamp((t - a) / 1.2), 410);
+    txt(ctx, 'Federal Reserve research', 700, 110, 52, C.mute, { weight: 800, alpha: fade(t, line.n2.t + 0.2) });
+    scaled(ctx, 900, 270, pop(t, wt('n2', 'fifteen')), () => { txt(ctx, '$15 billion', 0, 0, 120, C.gold); txt(ctx, 'a year', 0, 62, 50, C.ink); });
+    if (t > a) { const k = io(t, a, 0.8); G.line(ctx, [[640, 760], [lerp(640, 1280, k), 760]], { color: C.gold, lw: 8, seed: 3 }); if (k >= 1) G.poly(ctx, [[1310, 760], [1270, 735], [1270, 785]], { fill: C.gold, seed: 4 }); }
+    cornerBill(ctx, t);
+  }
+  function sN3(ctx, t) { // which group are you in? Sam: $1,500 left on the card
+    bg(ctx, 860);
+    groups(ctx, t, 1, lerp(410, 300, io(t, seg.n3[0], 0.6)));
+    const sl = io(t, wt('n3', 'fifteen') + 0.6, 3.2), x = lerp(960, 690, sl);
+    if (sl > 0.15) for (let i = 0; i < 5; i++) { const u = ((t * 0.7 + i / 5) % 1); coin(ctx, lerp(x + 60, 1400, u), lerp(700, 640, u) - Math.sin(Math.PI * u) * 230, 20, 60 + i); }
+    const worried = t > wt('n3', 'fifteen');
+    void worried;
+    act(ctx, t, [
+      { t: 0, pose: 'shrug', expr: 'confident' },
+      { t: wt('n3', 'fifteen') - 0.1, pose: 'tense', expr: 'realization', sweat: 1 },
+      { t: wt('n3', 'nothing') - 0.1, pose: 'sad', expr: 'disappointed', droop: 0.5 },
+    ], { x, y: 960, s: 0.82, rot: -0.05 * sl });
+    scaled(ctx, 760, 170, pop(t, wt('n3', 'which') - 0.1) * (1 - fade(t, wt('n3', 'sam') - 0.2, 0.2)), () => txt(ctx, 'Which group are you in?', 0, 0, 80, C.ink));
+    scaled(ctx, 1010, 220, pop(t, wt('n3', 'fifteen') - 0.1), () => { creditCard(ctx, 0, 0, 0.55, 0.05, '$1,500'); txt(ctx, 'UNPAID AT MONTH END', 0, 150, 46, C.red); });
+    cornerBill(ctx, t);
+  }
+
+  function sN4(ctx, t) { // chalk: $1,500 x 21% = $315 a year
+    bg(ctx, 0);
+    txt(ctx, 'What the unpaid part costs', W / 2, 170, 56, C.mute, { weight: 800, alpha: fade(t, line.n4.t) });
+    const rows = [['$1,500', line.n4.t + 0.1, C.ink, 'left unpaid'], ['× 21%', wt('n4', 'twenty-one'), C.gold, 'interest per year'], ['= $315', wt('n4', 'three'), C.red, 'paid to the bank, every year']];
+    rows.forEach(([s, t0, col, note], i) => {
+      const k = pop(t, t0);
+      scaled(ctx, 760, 360 + i * 190, k, () => txt(ctx, s, 0, 0, 150, col, { align: 'right' }));
+      txt(ctx, note, 820, 345 + i * 190, 54, C.mute, { align: 'left', weight: 700, alpha: fade(t, t0 + 0.2) });
+    });
+    if (t > rows[2][1] - 0.15) G.line(ctx, [[300, 600], [300 + 500 * io(t, rows[2][1] - 0.15, 0.3), 600]], { color: C.ink, lw: 7, seed: 5 });
+    act(ctx, t, [
+      { t: 0, pose: 'think', expr: 'deadpan' },
+      { t: wt('n4', 'three') - 0.1, pose: 'facepalm', expr: 'disappointed' },
+    ], { x: 1690, y: 1020, s: 0.72, sx: -1 });
+  }
+  function sN5(ctx, t) { // chalk: 120 in, 315 out = -195 a year
+    bg(ctx, 0);
+    const a = line.n5.t, b = wt('n5', 'three'), c = wt('n5', 'one', 1);
+    const tilt = 0.24 * ease.outBack(clamp((t - b) / 0.6), 2) + 0.01 * Math.sin(t * 3);
+    const px = 560, py = 400, L = 360;
+    G.poly(ctx, [[px, py], [px - 80, 860], [px + 80, 860]], { fill: C.mute, seed: 6 });
+    ctx.save(); ctx.translate(px, py); ctx.rotate(tilt);
+    G.line(ctx, [[-L, 0], [L, 0]], { color: C.ink, lw: 12, seed: 7 });
+    ctx.restore();
+    const pan = (side, big, label, col, k) => {
+      const x = px + side * L * Math.cos(tilt), y = py + side * L * Math.sin(tilt);
+      G.line(ctx, [[x, y], [x - 110, y + 190]], { color: C.ink, lw: 5, seed: 8 }); G.line(ctx, [[x, y], [x + 110, y + 190]], { color: C.ink, lw: 5, seed: 9 });
+      G.rrect(ctx, x - 140, y + 190, 280, 22, 10, { fill: C.ink, seed: 10 });
+      scaled(ctx, x, y + 190, k, () => { const r = big ? 96 : 56; G.ellipse(ctx, 0, -r, r, r, { fill: col, seed: 11 }); txt(ctx, label, 0, -r + (big ? 22 : 14), big ? 62 : 40, C.paperInk); });
+    };
+    pan(-1, false, '+120', C.green, pop(t, a));
+    pan(1, true, '−315', C.red, pop(t, b));
+    txt(ctx, 'IN', px - L, 250, 50, C.green, { alpha: fade(t, a) });
+    txt(ctx, 'OUT', px + L, 250, 50, C.red, { alpha: fade(t, b) });
+    scaled(ctx, 1480, 470, pop(t, c), () => { txt(ctx, '−$195', 0, 0, 170, C.red); txt(ctx, 'a year', 0, 80, 56, C.ink); });
+    txt(ctx, 'for the feeling', 1480, 660, 64, C.gold, { weight: 800, alpha: fade(t, wt('n5', 'for')) }); txt(ctx, 'of being rewarded', 1480, 735, 64, C.gold, { weight: 800, alpha: fade(t, wt('n5', 'for') + 0.25) });
+  }
+
+  function sN6(ctx, t) { // ten years: $1,950 (stamp + counter)
+    bg(ctx);
+    const sh = 22 * hit(t, ev.stamp, 6);
+    ctx.save(); ctx.translate(U.noise1(t * 40, 1) * sh, U.noise1(t * 40, 2) * sh);
+    txt(ctx, '$195 × 10 years', W / 2, 250, 70, C.mute, { alpha: fade(t, line.n6.t) });
+    const k = t < ev.stamp ? 0 : lerp(2.6, 1, ease.outCubic(clamp((t - ev.stamp) / 0.16)));
+    scaled(ctx, W / 2, 560, k, () => {
+      ctx.rotate(-0.07);
+      G.rrect(ctx, -520, -170, 1040, 340, 30, { stroke: C.red, lw: 16, seed: 13 });
+      txt(ctx, 'TRAP #9  THE REWARD CARD', 0, -70, 54, C.red);
+      txt(ctx, '$1,950', 0, 110, 190, C.red);
+    });
+    act(ctx, t, [
+      { t: 0, pose: 'sad', expr: 'deadpan', droop: 0.5 },
+      { t: ev.stamp, pose: 'shock', expr: 'realization', anim: 'stagger', sweat: 1, dur: 0.18 },
+      { t: ev.stamp + 1.1, pose: 'sad', expr: 'disappointed', droop: 0.8, dur: 0.5 },
+    ], { x: 260, s: 0.85 });
+    ctx.restore();
+    const f = hit(t, ev.stamp, 12); if (f > 0.02) { ctx.fillStyle = `rgba(255,246,233,${0.5 * f})`; ctx.fillRect(0, 0, W, H); }
+    cornerBill(ctx, t);
+  }
+
+  function sN7(ctx, t) { // the rule
+    bg(ctx);
+    act(ctx, t, [
+      { t: 0, pose: 'present', expr: 'sly' },
+      { t: wt('n7', 'leave') - 0.1, pose: 'point', expr: 'sly' },
+      { t: wt('n7', 'paying') - 0.1, pose: 'akimbo', expr: 'confident', anim: 'nod' },
+    ], { x: 300, s: 0.95 });
+    txt(ctx, 'THE RULE', 1150, 250, 54, C.mute, { weight: 800, alpha: fade(t, line.n7.t) });
+    scaled(ctx, 1150, 420, pop(t, wt('n7', 'leave')), () => txt(ctx, 'Leave some unpaid', 0, 0, 104, C.ink));
+    scaled(ctx, 1150, 530, pop(t, wt('n7', 'points')), () => txt(ctx, '=', 0, 0, 100, C.gold));
+    scaled(ctx, 1150, 670, pop(t, wt('n7', 'not')), () => txt(ctx, 'the points are not free.', 0, 0, 100, C.red));
+    txt(ctx, 'You are paying for them.', 1150, 810, 60, C.mute, { weight: 800, alpha: fade(t, wt('n7', 'paying')) });
+    cornerBill(ctx, t);
+  }
+
+  function sN8(ctx, t) { // next: door 8, blue phone light
+    bg(ctx);
+    const z = io(t, seg.n8[0], 1.4) + 0.06 * clamp((t - seg.n8[0]) / 6);
+    // after the line: the camera flies into the glowing door 8 (walk-through transition into trap #8)
+    const thru = ease.inCubic(clamp((t - line.n8.end - 0.05) / (seg.p0[0] - line.n8.end - 0.05)));
+    const k = lerp(1.25, 1.9, z) * (1 + 5 * thru), cx = lerp(lerp(DX(1) + 300, DX(1) + 120, z), DX(1) - 10, thru), cy = lerp(555, 640, thru);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-cx, -cy);
+    const op = 0.45 * io(t, wt('n8', 'next') - 0.2, 0.8) + 0.55 * thru;
+    doorsRow(ctx, t, { each: (i) => ({ locked: i === 8, open: i === 1 ? op : i === 0 ? 1 : 0, glow: i === 1 ? '#1B4E77' : null, tag: i === 0 ? { k: 1, text: '$1,950' } : i === 1 ? { k: pop(t, wt('n8', 'next') + 0.5), text: '#8  $ ?' } : null }) });
+    ctx.restore();
+    scaled(ctx, 1240, 965, pop(t, wt('n8', 'probably')) * (1 - thru), () => txt(ctx, 'Next: it’s in your hand right now.', 0, 0, 76, C.blue));
+    const wash = clamp((thru - 0.55) / 0.45); if (wash > 0) { ctx.fillStyle = `rgba(27,78,119,${wash})`; ctx.fillRect(0, 0, W, H); }
+    cornerBill(ctx, t);
+  }
+
+
+  // ================= TRAP #8 =================
+  function chapter8(ctx, t) {
+    const a = ev.chapter8, k = 1.45 * pop(t, a, 0.3), out = 1 - fade(t, a + 4, 0.3);
+    if (out <= 0) return;
+    ctx.save(); ctx.globalAlpha = out;
+    scaled(ctx, 380, 175, k, () => { G.rrect(ctx, -220, -90, 440, 180, 22, { fill: C.gold, seed: 5 }); txt(ctx, 'TRAP #8', 0, -8, 72, C.paperInk); txt(ctx, 'The upgrade', 0, 52, 38, C.paperInk, { weight: 800 }); });
+    ctx.restore();
+  }
+  // a phone: gen 0 = old (scratched, grey), gen>0 = new (shiny)
+  function phone(ctx, x, y, k, gen = 1, rot = 0) {
+    scaled(ctx, x, y, k, () => {
+      ctx.rotate(rot);
+      const body = gen ? '#2A2F3A' : '#5A5F66';
+      G.rrect(ctx, -62, -120, 124, 240, 20, { fill: body, seed: 500 + gen });
+      ctx.lineWidth = 5; ctx.strokeStyle = '#0B0F14'; ctx.beginPath(); ctx.roundRect(-62, -120, 124, 240, 20); ctx.stroke();
+      const g = ctx.createLinearGradient(-50, -105, 50, 105);
+      g.addColorStop(0, gen ? '#6FC3FF' : '#7C8C94'); g.addColorStop(1, gen ? '#3A6DE0' : '#4C5960');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-52, -106, 104, 212, 12); ctx.fill();
+      G.rrect(ctx, -18, -100, 36, 9, 4, { fill: '#0B0F14', seed: 3 });
+      if (!gen) { G.line(ctx, [[-40, -60], [-6, -20], [-22, 18], [20, 52]], { color: '#DDE3E6', lw: 3, seed: 4 }); G.line(ctx, [[-6, -20], [30, -44]], { color: '#DDE3E6', lw: 3, seed: 5 }); }
+      else { ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(-52, -106); ctx.lineTo(10, -106); ctx.lineTo(-52, 10); ctx.fill(); }
+    });
+  }
+  function heldPhone(ctx, t, [x, y], gen, k = 1) {
+    scaled(ctx, x + 30, y - 70, k, () => {
+      phone(ctx, 0, 0, 1, gen, 0.08);
+      ctx.save(); ctx.translate(-58, 62); ctx.rotate(0.3);
+      G.rrect(ctx, -13, -30, 26, 52, 13, { fill: '#43362B', seed: 9 });
+      ctx.lineWidth = 4; ctx.strokeStyle = '#16110E'; ctx.beginPath(); ctx.roundRect(-13, -30, 26, 52, 13); ctx.stroke();
+      ctx.restore();
+    });
+  }
+  function sparkle(ctx, x, y, u) {
+    if (u <= 0 || u >= 1) return;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = 60 + 110 * ease.outCubic(u); ctx.save(); ctx.globalAlpha = 1 - u; G.ellipse(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, 9, 9, { fill: C.gold, seed: 600 + i }); ctx.restore(); }
+  }
+  function sP0(ctx, t) { // new phone every two years, same monthly bill
+    bg(ctx);
+    const s1 = wt('p0', 'new'), s2 = wt('p0', 'new', 1), s3 = wt('p0', 'shows');
+    const gen = t < s2 ? (t < s1 ? 0 : 1) : 2;
+    const tk = act(ctx, t, [
+      { t: 0, pose: PAYSLIP_POSE, expr: 'confident' },
+      { t: s1 - 0.05, pose: PAYSLIP_POSE, expr: 'proud', anim: 'nod' },
+      { t: wt('p0', 'monthly') - 0.1, pose: PAYSLIP_POSE, expr: 'sly' },
+      { t: s3 - 0.1, pose: PAYSLIP_POSE, expr: 'proud', anim: 'bounce' },
+      { t: wt('p0', 'why') - 0.15, pose: 'shrug', expr: 'confident' },
+    ], { x: 780, s: 1.0 });
+    const showPhone = t < wt('p0', 'why') - 0.15;
+    if (showPhone) {
+      const sw = (t0) => 1 - 0.25 * hit(t, t0, 9) + 0.12 * Math.sin(Math.min(1, Math.max(0, t - t0) * 4) * Math.PI);
+      heldPhone(ctx, t, tk.handR, gen, 1.25 * pop(t, line.p0.t + 0.1) * (t > s2 ? sw(s2) : t > s1 ? sw(s1) : 1));
+      sparkle(ctx, tk.handR[0] + 30, tk.handR[1] - 70, (t - s1) / 0.6);
+      sparkle(ctx, tk.handR[0] + 30, tk.handR[1] - 70, (t - s2) / 0.6);
+    }
+    // the bill that never changes
+    const b0 = wt('p0', 'monthly') - 0.2;
+    scaled(ctx, 1420, 500, pop(t, line.p0.t + 0.3), () => {
+      G.rrect(ctx, -330, -250, 660, 500, 26, { fill: C.paper, seed: 700 });
+      txt(ctx, 'PHONE PLAN', 0, -170, 44, C.paperInk, { weight: 800 });
+      G.line(ctx, [[-270, -140], [270, -140]], { color: C.paperInk, lw: 3, seed: 701 });
+      const rows = [['2027', line.p0.t + 0.4], ['2029', wt('p0', 'two')], ['2031', wt('p0', 'feels')]];
+      rows.forEach(([yr, t0], i) => {
+        const a = fade(t, t0, 0.25); if (a <= 0) return;
+        txt(ctx, yr, -180, -70 + i * 70, 38, C.paperInk, { weight: 700, alpha: a });
+        txt(ctx, '$42 / month', 120, -70 + i * 70, 44, '#17604A', { alpha: a });
+      });
+      const k = 1 + 0.15 * hit(t, b0 + 0.2, 6);
+      if (t > b0) scaled(ctx, 0, 175, k * pop(t, b0), () => { G.rrect(ctx, -250, -46, 500, 92, 46, { fill: C.green, seed: 702 }); txt(ctx, 'SAME EVERY MONTH', 0, 16, 44, C.paperInk); });
+    });
+    scaled(ctx, 1420, 900, pop(t, wt('p0', 'why') - 0.1), () => txt(ctx, 'Why would you say no?', 0, 0, 80, C.gold));
+    const out = 1 - clamp((t - seg.p0[0]) / 0.45); if (out > 0) { ctx.fillStyle = `rgba(27,78,119,${out})`; ctx.fillRect(0, 0, W, H); }
+    chapter8(ctx, t);
+    cornerBill(ctx, t);
+  }
+
+  function timeline(ctx, t, y, n, t0, label, sum, tSum, col) {
+    const x0 = 250, x1 = 1440;
+    G.line(ctx, [[x0, y], [x1, y]], { color: C.ink, lw: 6, seed: 710 + y });
+    for (let yr = 0; yr <= 10; yr += 2) { const x = lerp(x0, x1, yr / 10); G.line(ctx, [[x, y - 14], [x, y + 14]], { color: C.ink, lw: 4, seed: 720 + yr }); txt(ctx, yr ? 'year ' + yr : 'now', x, y + 62, 40, C.mute, { weight: 700 }); }
+    txt(ctx, label, x0 - 20, y - 250, 48, col, { weight: 800, align: 'left', alpha: fade(t, t0 - 0.3) });
+    const step = 10 / n;
+    for (let i = 0; i < Math.ceil(n); i++) {
+      const x = lerp(x0, x1, (i * step) / 10) + 60, part = Math.min(1, n - i);
+      const k = pop(t, t0 + i * 0.16, 0.25); if (k <= 0) continue;
+      ctx.save();
+      if (part < 1) { ctx.beginPath(); ctx.rect(x - 70, y - 220, 140 * part, 200); ctx.clip(); }
+      phone(ctx, x, y - 120, 0.72 * k, 1, 0);
+      ctx.restore();
+      if (part < 1) txt(ctx, 'half', x + 40, y - 100, 52, col, { alpha: k, align: 'left' });
+    }
+    scaled(ctx, 1660, y - 80, pop(t, tSum), () => txt(ctx, sum, 0, 0, 92, col));
+  }
+  function sP12(ctx, t) { // chalk: 5 phones = $5,000 vs 2.5 phones = $2,500
+    bg(ctx, 0);
+    txt(ctx, 'A $1,000 phone, over 10 years', W / 2, 110, 56, C.mute, { weight: 800, alpha: fade(t, line.p1.t) });
+    timeline(ctx, t, 430, 5, wt('p1', 'thousand-dollar') - 0.1, 'NEW EVERY 2 YEARS', '$5,000', wt('p1', 'five', 1), C.red);
+    if (t > line.p1b.t - 0.2) {
+      timeline(ctx, t, 820, t > line.p2.t - 0.2 ? 2.5 : 0, wt('p2', 'two') - 0.3, 'KEEP IT 4 YEARS', '$2,500', wt('p2', 'two', 1), C.green);
+      // the payments: $42 for 2 years, then $0
+      const xa = 250, xb = 250 + 1190 * 0.2, xc = 250 + 1190 * 0.4;
+      const a1 = fade(t, wt('p1b', 'after'), 0.3), a2 = fade(t, wt('p1b', 'keep') - 0.1, 0.3);
+      if (a1 > 0) { ctx.save(); ctx.globalAlpha = a1; G.rrect(ctx, xa + 4, 925, xb - xa - 8, 62, 14, { fill: '#7A3A33', seed: 900 }); txt(ctx, '$42 a month', (xa + xb) / 2, 967, 31, C.ink); ctx.restore(); }
+      if (a2 > 0) { ctx.save(); ctx.globalAlpha = a2; G.rrect(ctx, xb + 4, 925, xc - xb - 8, 62, 14, { fill: '#2E6B4A', seed: 901 }); txt(ctx, '$0 a month', (xb + xc) / 2, 967, 31, C.ink); ctx.restore(); }
+      scaled(ctx, 1150, 960, pop(t, wt('p1b', 'paid') - 0.1) * (1 - fade(t, line.p2.t - 0.3, 0.3)), () => txt(ctx, 'Paid off after 2 years.', 0, 0, 52, C.gold));
+    }
+  }
+
+  function photo(ctx, x, y, k, label, sharp) {
+    scaled(ctx, x, y, k, () => {
+      G.rrect(ctx, -250, -190, 500, 380, 16, { fill: C.paper, seed: 800 });
+      ctx.save(); ctx.beginPath(); ctx.roundRect(-230, -170, 460, 300, 10); ctx.clip();
+      const g = ctx.createLinearGradient(0, -170, 0, 130); g.addColorStop(0, '#8FD0F0'); g.addColorStop(1, '#F6D7A8'); ctx.fillStyle = g; ctx.fillRect(-230, -170, 460, 300);
+      G.ellipse(ctx, 120, -90, 40, 40, { fill: '#FFC94A', seed: 801 });
+      G.poly(ctx, [[-230, 130], [-90, -40], [40, 130]], { fill: '#2F6B55', seed: 802 });
+      G.poly(ctx, [[-40, 130], [110, -10], [230, 130]], { fill: '#1F5242', seed: 803 });
+      if (!sharp) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(-230, -170, 460, 300); }
+      ctx.restore();
+      txt(ctx, label, 0, 172, 32, C.paperInk, { weight: 800 });
+    });
+  }
+  function sP3(ctx, t) { // what did the other $2,500 buy? a slightly better camera
+    bg(ctx);
+    txt(ctx, 'What did the other $2,500 buy?', 760, 140, 62, C.ink, { alpha: fade(t, line.p3.t) });
+    photo(ctx, 620, 520, pop(t, line.p3.t + 0.1), 'OLD PHONE', false);
+    photo(ctx, 1300, 520, pop(t, line.p3.t + 0.3), 'NEW PHONE', true);
+    const fl = Math.max(hit(t, wt('p3', 'camera'), 10), hit(t, wt('p3', 'few'), 10));
+    // magnifier hunting for the difference
+    const u = io(t, line.p3.t + 0.6, 3.6), mx = lerp(560, 1360, u) + 40 * Math.sin(t * 3), my = 470 + 50 * Math.sin(t * 2.2);
+    G.ellipse(ctx, mx, my, 70, 70, { stroke: C.gold, lw: 12, seed: 810 });
+    G.line(ctx, [[mx + 50, my + 50], [mx + 120, my + 120]], { color: C.gold, lw: 18, seed: 811 });
+    scaled(ctx, W / 2, 900, pop(t, wt('p3', 'slightly') - 0.1), () => txt(ctx, 'A slightly better camera.', 0, 0, 76, C.gold));
+    scaled(ctx, W / 2, 985, pop(t, wt('p3', 'few') - 0.1), () => txt(ctx, 'A few times.', 0, 0, 72, C.ink));
+    if (fl > 0.02) { ctx.fillStyle = `rgba(255,255,255,${0.45 * fl})`; ctx.fillRect(0, 0, W, H); }
+    act(ctx, t, [
+      { t: 0, pose: 'think', expr: 'deadpan' },
+      { t: wt('p3', 'slightly') - 0.1, pose: 'shrug', expr: 'deadpan', anim: 'nod' },
+    ], { x: 1730, y: 1040, s: 0.62, sx: -1 });
+    cornerBill(ctx, t);
+  }
+
+  function sP4(ctx, t) { // ten years: $2,500 (stamp + counter)
+    bg(ctx);
+    const sh = 22 * hit(t, ev.stamp8, 6);
+    ctx.save(); ctx.translate(U.noise1(t * 40, 1) * sh, U.noise1(t * 40, 2) * sh);
+    txt(ctx, '$5,000 − $2,500', W / 2, 250, 70, C.mute, { alpha: fade(t, line.p4.t) });
+    const k = t < ev.stamp8 ? 0 : lerp(2.6, 1, ease.outCubic(clamp((t - ev.stamp8) / 0.16)));
+    scaled(ctx, W / 2, 560, k, () => {
+      ctx.rotate(-0.07);
+      G.rrect(ctx, -520, -170, 1040, 340, 30, { stroke: C.red, lw: 16, seed: 13 });
+      txt(ctx, 'TRAP #8  THE UPGRADE', 0, -70, 54, C.red);
+      txt(ctx, '$2,500', 0, 110, 190, C.red);
+    });
+    act(ctx, t, [
+      { t: 0, pose: 'think', expr: 'deadpan' },
+      { t: ev.stamp8, pose: 'shock', expr: 'realization', anim: 'stagger', sweat: 1, dur: 0.18 },
+      { t: ev.stamp8 + 1.1, pose: 'facepalm', expr: 'disappointed', dur: 0.5 },
+    ], { x: 260, s: 0.85 });
+    ctx.restore();
+    const f = hit(t, ev.stamp8, 12); if (f > 0.02) { ctx.fillStyle = `rgba(255,246,233,${0.5 * f})`; ctx.fillRect(0, 0, W, H); }
+    cornerBill(ctx, t);
+  }
+
+  function sP5(ctx, t) { // Sam never decided $5,000. Only said yes to $42 a month. It comes back.
+    bg(ctx);
+    const r = wt('p5', 'remember'), fly = io(t, r, 1.0);
+    const z = io(t, r - 0.2, 1.2);
+    // background: the doors, revealed as the tag flies to the locked #1
+    if (z > 0) {
+      ctx.save(); ctx.globalAlpha = z;
+      cam(ctx, 1.0, W / 2, H / 2, () => {
+        doorsRow(ctx, t, { each: (i) => ({ locked: i === 8, open: i < 2 ? 1 : 0, tag: i === 0 ? { k: 1, text: '$1,950' } : i === 1 ? { k: 1, text: '$2,500' } : null }) });
+        const th = io(t, wt('p5', 'comes') - 0.1, 0.6);
+        if (th > 0) { const x0 = DX(8), x1 = DX(1), y0 = DFLOOR - 435, pts = []; for (let s2 = 0; s2 <= 24 * th; s2++) { const u = s2 / 24; pts.push([lerp(x0, x1, u), y0 - Math.sin(Math.PI * u) * 150]); } if (pts.length > 1) G.line(ctx, pts, { color: C.red, lw: 10, seed: 77 }); }
+      });
+      ctx.restore();
+    }
+    const a1 = 1 - fade(t, r - 0.3, 0.3);
+    if (a1 > 0) {
+      ctx.save(); ctx.globalAlpha = a1;
+      scaled(ctx, 700, 150, pop(t, line.p5.t), () => txt(ctx, 'Notice something.', 0, 0, 72, C.gold));
+      txt(ctx, 'Sam never decided:', 700, 280, 64, C.mute, { weight: 800, alpha: fade(t, wt('p5', 'never')) });
+      scaled(ctx, 700, 400, pop(t, wt('p5', 'five')), () => {
+        txt(ctx, '$5,000 on phones', 0, 0, 96, C.ink);
+        
+      });
+      txt(ctx, 'Sam only said yes to:', 700, 600, 64, C.mute, { weight: 800, alpha: fade(t, wt('p5', 'only')) });
+      ctx.restore();
+    }
+    // the $42 tag: big, then flies to door #1
+    const tag0 = wt('p5', 'monthly') - 0.2;
+    if (t > tag0) {
+      const x = lerp(700, 1550, ease.inOutQuad(fly)), y = lerp(760, 330, ease.inOutQuad(fly)) - Math.sin(Math.PI * fly) * 120;
+      scaled(ctx, x, y, pop(t, tag0) * lerp(1.3, 0.55, fly), () => { ctx.rotate(-0.05 + 0.3 * fly); G.rrect(ctx, -300, -70, 600, 140, 70, { fill: C.gold, seed: 79 }); txt(ctx, '$42 / month', 0, 26, 80, C.paperInk); });
+    }
+    scaled(ctx, W / 2, 985, pop(t, wt('p5', 'comes') - 0.1), () => { G.rrect(ctx, -460, -52, 920, 104, 20, { fill: '#0A211B', seed: 80 }); txt(ctx, 'Remember it. It comes back at #1.', 0, 20, 58, C.red); });
+    cornerBill(ctx, t);
+  }
+
+  function sP6(ctx, t) { // next: door 7, ticking
+    bg(ctx);
+    const z = io(t, seg.p6[0], 1.4) + 0.06 * clamp((t - seg.p6[0]) / 6);
+    const thru = ease.inCubic(clamp((t - line.p6.end - 0.05) / (seg.q0[0] - line.p6.end - 0.05)));
+    const k = lerp(1.25, 1.9, z) * (1 + 5 * thru), cx = lerp(lerp(DX(2) + 300, DX(2) + 120, z), DX(2) - 10, thru), cy = lerp(555, 640, thru);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-cx, -cy);
+    const op = 0.45 * io(t, wt('p6', 'next') - 0.2, 0.8) + 0.55 * thru;
+    doorsRow(ctx, t, { each: (i) => ({ locked: i === 8, open: i === 2 ? op : i < 2 ? 1 : 0, glow: i === 2 ? '#5A4A1A' : null, tag: i === 0 ? { k: 1, text: '$1,950' } : i === 1 ? { k: 1, text: '$2,500' } : i === 2 ? { k: pop(t, wt('p6', 'next') + 0.5), text: '#7  $ ?' } : null }) });
+    ctx.restore();
+    // a ticking clock hint
+    const tk = Math.floor((t - line.p6.t) * 2);
+    scaled(ctx, 1640, 520, pop(t, wt('p6', 'without') - 0.2) * (1 - thru), () => { G.ellipse(ctx, 0, 0, 90, 90, { fill: C.paper, seed: 90 }); ctx.lineWidth = 8; ctx.strokeStyle = C.paperInk; ctx.beginPath(); ctx.arc(0, 0, 90, 0, Math.PI * 2); ctx.stroke(); const a = tk * Math.PI / 6 - Math.PI / 2; G.line(ctx, [[0, 0], [Math.cos(a) * 66, Math.sin(a) * 66]], { color: C.red, lw: 8, seed: 91 }); G.line(ctx, [[0, 0], [0, -46]], { color: C.paperInk, lw: 10, seed: 92 }); });
+    { ctx.save(); const gr = ctx.createLinearGradient(0, 880, 0, 960); gr.addColorStop(0, 'rgba(8,28,22,0)'); gr.addColorStop(1, 'rgba(8,28,22,0.92)'); ctx.fillStyle = gr; ctx.fillRect(0, 880, W, 80); ctx.fillStyle = 'rgba(8,28,22,0.92)'; ctx.fillRect(0, 960, W, H - 960); ctx.restore(); }
+    scaled(ctx, W / 2, 1010, pop(t, wt('p6', 'money')) * (1 - thru), () => txt(ctx, 'Next: money spent without deciding.', 0, 0, 72, C.gold));
+    const wash = clamp((thru - 0.55) / 0.45); if (wash > 0) { ctx.fillStyle = `rgba(90,74,26,${wash})`; ctx.fillRect(0, 0, W, H); }
+    cornerBill(ctx, t);
+  }
+
+
+  // ================= TRAP #7 =================
+  function chapter7(ctx, t) {
+    const a = ev.chapter7, k = 1.45 * pop(t, a, 0.3), out = 1 - fade(t, a + 4, 0.3);
+    if (out <= 0) return;
+    ctx.save(); ctx.globalAlpha = out;
+    scaled(ctx, 380, 175, k, () => { G.rrect(ctx, -220, -90, 440, 180, 22, { fill: C.gold, seed: 5 }); txt(ctx, 'TRAP #7', 0, -8, 72, C.paperInk); txt(ctx, 'Subscriptions', 0, 52, 38, C.paperInk, { weight: 800 }); });
+    ctx.restore();
+  }
+  function clockFace(ctx, x, y, r, t, k = 1) {
+    scaled(ctx, x, y, k, () => {
+      G.ellipse(ctx, 0, 0, r, r, { fill: C.paper, seed: 950 }); ctx.lineWidth = 8; ctx.strokeStyle = C.paperInk; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      const a = Math.floor(t * 2) * Math.PI / 6 - Math.PI / 2;
+      G.line(ctx, [[0, 0], [Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75]], { color: C.red, lw: 8, seed: 951 }); G.line(ctx, [[0, 0], [0, -r * 0.5]], { color: C.paperInk, lw: 10, seed: 952 });
+    });
+  }
+  function sQ0(ctx, t) { // quick test: how much a month? pick a number (+ 3 s to guess)
+    bg(ctx);
+    act(ctx, t, [
+      { t: 0, pose: 'point', expr: 'sly' },
+      { t: wt('q0', 'how') - 0.1, pose: 'think', expr: 'deadpan' },
+      { t: line.q0.end, pose: 'think', expr: 'sly', anim: 'nod' },
+    ], { x: 560, s: 0.95 });
+    scaled(ctx, 1100, 270, pop(t, line.q0.t + 0.1), () => { G.rrect(ctx, -230, -56, 460, 112, 56, { fill: C.gold, seed: 960 }); txt(ctx, 'QUICK TEST', 0, 22, 62, C.paperInk); });
+    txt(ctx, "Don't check.", 1100, 390, 56, C.mute, { weight: 800, alpha: fade(t, wt('q0', "don't")) });
+    scaled(ctx, 1100, 610, pop(t, wt('q0', 'subscriptions') - 0.1), () => {
+      G.rrect(ctx, -420, -110, 840, 220, 26, { fill: C.card, seed: 961 }); outline(ctx, -420, -110, 840, 220, 26, C.gold, 6, 961);
+      txt(ctx, 'Subscriptions:', 0, -40, 44, C.mute, { weight: 800 });
+      txt(ctx, '$ ____ / month', 0, 60, 92, C.ink);
+    });
+    const c0 = line.q0.end + 0.3;
+    if (t > c0 - 0.3) {
+      clockFace(ctx, 1100, 880, 80, t, pop(t, c0 - 0.3));
+      const n = 3 - Math.floor((t - c0) / 0.7);
+      if (n >= 1 && n <= 3) txt(ctx, String(n), 1250, 910, 110, C.gold, { alpha: 1 - ((t - c0) % 0.7) / 0.7 * 0.6 });
+    }
+    chapter7(ctx, t);
+    cornerBill(ctx, t);
+    const out = 1 - clamp((t - seg.q0[0]) / 0.45); if (out > 0) { ctx.fillStyle = `rgba(90,74,26,${out})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  function sQ123(ctx, t) { // survey: guess $86 vs real $219; $133 gap; 42% forgot
+    bg(ctx);
+    const base = 860, sc = 2.6; // px per dollar
+    const g0 = wt('q1', 'eighty-six'), r0 = wt('q2', 'two');
+    txt(ctx, 'Survey: 1,000 Americans', 520, 150, 52, C.mute, { weight: 800, alpha: fade(t, line.q1.t) });
+    txt(ctx, 'Source: C+R Research, 2022', 300, 1040, 30, C.mute, { weight: 700, align: 'left', alpha: fade(t, line.q1.t) });
+    const bar = (x, v, t0, col, lab) => {
+      const h = v * sc * ease.outCubic(clamp((t - t0) / 0.6)); if (t < t0) return;
+      G.rrect(ctx, x - 120, base - h, 240, h, 10, { fill: col, seed: 970 + x });
+      txt(ctx, lab, x, base + 64, 46, C.ink, { weight: 800 });
+      scaled(ctx, x, base - h - 40, pop(t, t0 + 0.4), () => txt(ctx, money(v), 0, 0, 84, col));
+    };
+    G.line(ctx, [[300, base], [1250, base]], { color: C.mute, lw: 5, seed: 979 });
+    // 1,000 people: 100 figures (each = 10 people) fill in before the first bar
+    { const pa = 1 - fade(t, g0 - 0.5, 0.4); if (pa > 0) { ctx.save(); ctx.globalAlpha = pa;
+      for (let i = 0; i < 100; i++) { const k = pop(t, line.q1.t + 0.3 + i * 0.022, 0.2); if (k <= 0) continue; const x = 360 + (i % 20) * 44, y = 330 + Math.floor(i / 20) * 96;
+        scaled(ctx, x, y, k, () => { G.ellipse(ctx, 0, -18, 12, 12, { fill: C.ink, seed: 1100 + i }); G.rrect(ctx, -14, -4, 28, 34, 10, { fill: i % 3 ? C.mute : C.gold, seed: 1200 + i }); }); }
+      ctx.restore(); } }
+    // the real number is unknown until they add it up
+    if (t > g0 + 0.6 && t < r0) { const p = 1 + 0.06 * Math.sin(t * 6); scaled(ctx, 1000, base - 120, p * pop(t, g0 + 0.6), () => { G.rrect(ctx, -120, -120, 240, 240, 16, { stroke: C.red, lw: 6, seed: 1300 }); txt(ctx, '?', 0, 50, 150, C.red); }); txt(ctx, 'REAL', 1000, base + 64, 46, C.ink, { weight: 800, alpha: fade(t, g0 + 0.6) }); }
+    bar(520, 86, g0, C.gold, 'THEY GUESSED');
+    bar(1000, 219, r0, C.red, 'REAL');
+    const sh = 14 * hit(t, r0 + 0.6, 6);
+    // the gap
+    const q3 = line.q3.t;
+    if (t > q3) {
+      const a = fade(t, q3, 0.3), y0 = base - 219 * sc, y1 = base - 86 * sc;
+      ctx.save(); ctx.globalAlpha = a; ctx.setLineDash([16, 12]);
+      ctx.strokeStyle = C.gold; ctx.lineWidth = 5; ctx.strokeRect(400, y0, 720, y1 - y0); ctx.setLineDash([]); ctx.restore();
+      scaled(ctx, 1500, 420 + sh, pop(t, wt('q3', 'more') - 0.1), () => { txt(ctx, 'More than', 0, -60, 56, C.ink, { weight: 800 }); txt(ctx, 'DOUBLE', 0, 40, 110, C.red); });
+    }
+    txt(ctx, 'Your number? Probably too low.', 1500, 560, 44, C.gold, { weight: 800, alpha: fade(t, wt('q3', 'picked') - 0.2) });
+    scaled(ctx, 1500, 750, pop(t, wt('q3', 'forty-two') - 0.1), () => {
+      G.rrect(ctx, -330, -120, 660, 240, 24, { fill: C.card, seed: 980 }); outline(ctx, -330, -120, 660, 240, 24, C.red, 5, 980);
+      txt(ctx, '42%', 0, -10, 110, C.red); txt(ctx, 'pay for a subscription', 0, 50, 40, C.ink, { weight: 800 }); txt(ctx, 'they forgot about', 0, 96, 40, C.ink, { weight: 800 });
+    });
+    cornerBill(ctx, t);
+  }
+
+  function statement(ctx, t, x, y, hl) {
+    const rows = [['RENT', '1,650.00'], ['GROCERIES', '412.80'], ['STREAMIO', '12.99'], ['TUNEBOX MUSIC', '10.99'], ['CLOUDSPACE 2', '9.99'], ['PHONE PLAN', '42.00'], ['SNAPEDIT PRO', '6.99'], ['ELECTRIC', '96.10']];
+    G.rrect(ctx, x - 360, y - 330, 720, 660, 18, { fill: C.paper, seed: 990 });
+    txt(ctx, 'SAM · ACCOUNT STATEMENT', x, y - 270, 36, C.paperInk, { weight: 800 });
+    G.line(ctx, [[x - 310, y - 240], [x + 310, y - 240]], { color: C.paperInk, lw: 3, seed: 991 });
+    rows.forEach(([n, v], i) => {
+      const yy = y - 180 + i * 62, sub = [2, 4, 6].includes(i);
+      if (sub && hl[[2, 4, 6].indexOf(i)] > 0) { ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = '#FFE066'; ctx.fillRect(x - 320, yy - 40, 640 * hl[[2, 4, 6].indexOf(i)], 54); ctx.restore(); }
+      txt(ctx, n, x - 300, yy, 34, C.paperInk, { align: 'left', weight: 700 });
+      txt(ctx, '$' + v, x + 300, yy, 34, C.paperInk, { align: 'right', weight: 700 });
+    });
+  }
+  function sQ4(ctx, t) { // Sam: about $30 a month nobody uses
+    bg(ctx);
+    act(ctx, t, [
+      { t: 0, pose: 'akimbo', expr: 'proud' },
+      { t: wt('q4', 'only') - 0.1, pose: 'point', expr: 'confident' },
+    ], { x: 330, s: 0.95 });
+    const a = wt('q4', 'thirty');
+    statement(ctx, t, 1050, 560, [0, 1, 2].map((i) => io(t, a + i * 0.25, 0.3)));
+    scaled(ctx, 560, 200, pop(t, wt('q4', 'forty-two') - 0.1), () => { G.rrect(ctx, -170, -50, 340, 100, 50, { fill: C.red, seed: 996 }); txt(ctx, 'IN THE 42%', 0, 18, 46, C.paper); });
+    scaled(ctx, 1600, 560, pop(t, a + 0.8), () => { ctx.rotate(-0.08); G.rrect(ctx, -170, -100, 340, 200, 20, { fill: C.gold, seed: 995 }); txt(ctx, '≈ $30', 0, 10, 90, C.paperInk); txt(ctx, 'a month', 0, 70, 40, C.paperInk, { weight: 800 }); });
+    cornerBill(ctx, t);
+  }
+
+  function web(ctx, x, y, r) { ctx.save(); ctx.strokeStyle = 'rgba(255,246,233,0.55)'; ctx.lineWidth = 2; for (let i = 0; i < 5; i++) { const a = i * Math.PI / 8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke(); } for (let k = 1; k <= 3; k++) { ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * Math.PI / 8, rr = r * k / 3; i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.stroke(); } ctx.restore(); }
+  function sQ5(ctx, t) { // the three forgotten subscriptions, with cobwebs
+    bg(ctx);
+    const ws = [wt('q5', 'streaming'), wt('q5', 'second'), wt('q5', 'app')];
+    const labels = [['STREAMIO', 'kept for 1 show'], ['CLOUDSPACE 2', 'a second cloud plan'], ['SNAPEDIT PRO', 'free trial, 2023']];
+    ws.forEach((w0, i) => {
+      const x = 420 + i * 540, y = 520, k = pop(t, w0 - 0.1);
+      scaled(ctx, x, y, k, () => {
+        if (i === 0) { G.rrect(ctx, -160, -110, 320, 210, 14, { fill: '#0A211B', stroke: C.mute, lw: 6, seed: 1000 }); G.poly(ctx, [[-30, -45], [-30, 35], [40, -5]], { fill: C.red, seed: 1001 }); G.rrect(ctx, -60, 100, 120, 16, 6, { fill: C.mute, seed: 1002 }); }
+        else if (i === 1) { for (const [dx, dy, c] of [[-30, -40, '#9DBDAF'], [30, 30, '#6FC3FF']]) { G.ellipse(ctx, dx - 50, dy, 60, 48, { fill: c, seed: 1010 + dy }); G.ellipse(ctx, dx + 20, dy - 20, 70, 60, { fill: c, seed: 1011 + dy }); G.ellipse(ctx, dx + 80, dy + 5, 50, 42, { fill: c, seed: 1012 + dy }); } }
+        else { G.rrect(ctx, -110, -110, 220, 220, 48, { fill: '#B59AE0', seed: 1020 }); G.ellipse(ctx, 0, -5, 52, 52, { fill: C.paper, seed: 1021 }); G.ellipse(ctx, 0, -5, 28, 28, { fill: '#6B4FA0', seed: 1022 }); G.rrect(ctx, -120, 70, 240, 50, 10, { fill: C.red, seed: 1023 }); txt(ctx, 'FREE TRIAL 2023', 0, 105, 26, C.paper); }
+        web(ctx, -150, -130, 120 * clamp((t - w0 - 0.3) / 0.6));
+        txt(ctx, labels[i][0], 0, 210, 46, C.ink);
+        txt(ctx, labels[i][1], 0, 262, 36, C.mute, { weight: 800 });
+      });
+    });
+    cornerBill(ctx, t);
+  }
+
+  function sQ6(ctx, t) { // chalk: $30 x 120 months = $3,600
+    bg(ctx, 0);
+    txt(ctx, 'Feels like nothing.', W / 2, 120, 64, C.mute, { weight: 800, alpha: fade(t, line.q6.t) * (1 - fade(t, wt('q6', 'thirty', 1) - 0.2)) });
+    txt(ctx, '$30 a month × 12 months × 10 years', W / 2, 120, 60, C.ink, { weight: 800, alpha: fade(t, wt('q6', 'thirty', 1) - 0.1) });
+    const g0 = wt('q6', 'thirty', 1), m = io(t, line.q6.end - 0.2, 0.5);
+    for (let i = 0; i < 120; i++) {
+      const k = pop(t, g0 + i * 0.012, 0.2); if (k <= 0) continue;
+      const gx = 330 + (i % 15) * 90, gy = 230 + Math.floor(i / 15) * 72;
+      const x = lerp(gx, W / 2, m), y = lerp(gy, 560, m);
+      ctx.save(); ctx.globalAlpha = 1 - m; txt(ctx, '$30', x, y, 32 * k, C.gold); ctx.restore();
+    }
+    { const gA = 1 - fade(t, g0 - 0.2, 0.25); if (gA > 0) { ctx.save(); ctx.globalAlpha = gA;
+      const c = wt('q6', 'cancel'), nw = wt('q6', 'new'), sl = io(t, nw - 0.1, 0.4);
+      scaled(ctx, W / 2 - 230 * sl, 520, pop(t, line.q6.t), () => txt(ctx, '$30', 0, 0, 170, C.gold));
+      if (t > c + 0.1) { const k = io(t, c + 0.1, 0.25); G.line(ctx, [[W / 2 - 230 * sl - 150, 440], [W / 2 - 230 * sl - 150 + 300 * k, 560]], { color: C.red, lw: 14, seed: 1050 }); }
+      scaled(ctx, W / 2 + 230, 520, pop(t, nw), () => txt(ctx, '$30', 0, 0, 170, C.gold));
+      ctx.restore(); } }
+    scaled(ctx, W / 2, 600, pop(t, line.q6.end + 0.1), () => txt(ctx, '$3,600', 0, 0, 220, C.red));
+    scaled(ctx, W / 2, 960, pop(t, wt('q6', 'cancel') - 0.1) * (1 - fade(t, wt('q6', 'thirty', 1) - 0.3, 0.3)), () => txt(ctx, 'Cancel one. A new one takes its place.', 0, 0, 60, C.gold));
+    txt(ctx, '120 payments you barely noticed', W / 2, 760, 56, C.ink, { weight: 800, alpha: fade(t, line.q6.end + 0.5) });
+  }
+
+  function sQ7(ctx, t) { // ten years: $3,600 (stamp + counter)
+    bg(ctx);
+    const sh = 22 * hit(t, ev.stamp7, 6);
+    ctx.save(); ctx.translate(U.noise1(t * 40, 1) * sh, U.noise1(t * 40, 2) * sh);
+    txt(ctx, '$30 × 120 months', W / 2, 250, 70, C.mute, { alpha: fade(t, line.q7.t) });
+    const k = t < ev.stamp7 ? 0 : lerp(2.6, 1, ease.outCubic(clamp((t - ev.stamp7) / 0.16)));
+    scaled(ctx, W / 2, 560, k, () => {
+      ctx.rotate(-0.07);
+      G.rrect(ctx, -520, -170, 1040, 340, 30, { stroke: C.red, lw: 16, seed: 13 });
+      txt(ctx, 'TRAP #7  SUBSCRIPTIONS', 0, -70, 54, C.red);
+      txt(ctx, '$3,600', 0, 110, 190, C.red);
+    });
+    act(ctx, t, [
+      { t: 0, pose: 'think', expr: 'deadpan' },
+      { t: ev.stamp7, pose: 'shock', expr: 'realization', anim: 'stagger', sweat: 1, dur: 0.18 },
+      { t: ev.stamp7 + 1.1, pose: 'sad', expr: 'disappointed', droop: 0.7, dur: 0.5 },
+    ], { x: 260, s: 0.85 });
+    ctx.restore();
+    const f = hit(t, ev.stamp7, 12); if (f > 0.02) { ctx.fillStyle = `rgba(255,246,233,${0.5 * f})`; ctx.fillRect(0, 0, W, H); }
+    cornerBill(ctx, t);
+  }
+
+  function priceTag(ctx, x, y, k, label, rot = 0) {
+    scaled(ctx, x, y, k, () => { ctx.rotate(rot); G.poly(ctx, [[-150, -80], [110, -80], [170, 0], [110, 80], [-150, 80]], { fill: C.paper, seed: 1030 }); G.ellipse(ctx, 110, 0, 14, 14, { fill: C.wall, seed: 1031 }); txt(ctx, label, -20, 28, 84, C.paperInk); });
+  }
+  function sQ8(ctx, t) { // people don't feel small monthly numbers. What if every price could be small?
+    bg(ctx);
+    scaled(ctx, 700, 170, pop(t, wt('q8', 'people') - 0.1) * (1 - fade(t, wt('q8', 'what') - 0.4, 0.25)), () => { txt(ctx, 'People don’t feel', 0, -30, 60, C.ink); txt(ctx, 'small monthly numbers.', 0, 40, 60, C.ink); });
+    const cut = wt('q8', 'what'), sp = io(t, cut + 0.35, 0.5);
+    if (t < cut + 0.35) priceTag(ctx, W / 2, 560, pop(t, line.q8.t + 0.2) * (1 + 0.03 * Math.sin(t * 3)), '$100', 0.04 * Math.sin(t * 1.7));
+    txt(ctx, 'A big number. You feel it.', W / 2, 760, 50, C.mute, { weight: 800, alpha: fade(t, wt('q8', 'people') + 0.6) * (1 - fade(t, cut - 0.3, 0.2)) });
+    // the knife
+    const kd = io(t, cut - 0.2, 0.45), ky = lerp(-200, 470, kd) - 120 * io(t, cut + 0.5, 0.4);
+    if (t > cut - 0.2) { G.rrect(ctx, W / 2 - 22, ky - 330, 44, 150, 12, { fill: '#5A3A22', seed: 1040 }); G.poly(ctx, [[W / 2 - 40, ky - 180], [W / 2 + 40, ky - 180], [W / 2 + 40, ky + 60], [W / 2 - 40, ky - 20]], { fill: '#D9E2E6', seed: 1041 }); }
+    const thru = ease.inCubic(clamp((t - line.q8.end - 0.05) / (seg.r0[0] - line.q8.end - 0.05)));
+    if (t >= cut + 0.35) for (let i = 0; i < 4; i++) priceTag(ctx, lerp(lerp(W / 2, 360 + i * 400, sp), W / 2 + (i - 1.5) * 900, thru), lerp(600, 560, thru), 0.75 * (1 + 4 * thru), '$25', (i - 1.5) * 0.06 * sp);
+    scaled(ctx, W / 2, 900, pop(t, wt('q8', 'small', 1)) * (1 - thru), () => txt(ctx, 'What if every price was a small number?', 0, 0, 68, C.gold));
+    const wash = clamp((thru - 0.5) / 0.5); if (wash > 0) { ctx.fillStyle = `rgba(74,42,79,${wash})`; ctx.fillRect(0, 0, W, H); }
+    cornerBill(ctx, t);
+  }
+
+
+  // ================= TRAP #6 =================
+  const PURPLE = '#B59AE0';
+  function chapter6(ctx, t) {
+    const a = ev.chapter6, k = 1.45 * pop(t, a, 0.3), out = 1 - fade(t, a + 4, 0.3);
+    if (out <= 0) return;
+    ctx.save(); ctx.globalAlpha = out;
+    scaled(ctx, 380, 175, k, () => { G.rrect(ctx, -220, -90, 440, 180, 22, { fill: C.gold, seed: 5 }); txt(ctx, 'TRAP #6', 0, -8, 72, C.paperInk); txt(ctx, 'Pay in 4', 0, 52, 38, C.paperInk, { weight: 800 }); });
+    ctx.restore();
+  }
+  function sR0(ctx, t) { // 4 x $25 = $100. Where is the trap?
+    bg(ctx);
+    const zp = 1 + 0.08 * io(t, seg.r0[0], 9); ctx.save(); ctx.translate(W / 2 + 80, 500); ctx.scale(zp, zp); ctx.translate(-W / 2 - 80, -500);
+    const px = W / 2 + 80, py = 380, L = 420, tilt = 0.015 * Math.sin(t * 2.4) * (1 - fade(t, wt('r0', 'same'), 0.6));
+    G.poly(ctx, [[px, py], [px - 90, 860], [px + 90, 860]], { fill: C.mute, seed: 1400 });
+    ctx.save(); ctx.translate(px, py); ctx.rotate(tilt); G.line(ctx, [[-L, 0], [L, 0]], { color: C.ink, lw: 12, seed: 1401 }); ctx.restore();
+    const pan = (side) => { const x = px + side * L, y = py + side * L * tilt; G.line(ctx, [[x, y], [x - 120, y + 200]], { color: C.ink, lw: 5, seed: 1402 }); G.line(ctx, [[x, y], [x + 120, y + 200]], { color: C.ink, lw: 5, seed: 1403 }); G.rrect(ctx, x - 160, y + 200, 320, 22, 10, { fill: C.ink, seed: 1404 }); return [x, y + 200]; };
+    const [lx, ly] = pan(-1), [rx, ry] = pan(1);
+    for (let i = 0; i < 4; i++) priceTag(ctx, lx - 60 + (i % 2) * 120, ly - 50 - Math.floor(i / 2) * 90, 0.42 * pop(t, seg.r0[0] + 0.2 + i * 0.1), '$25', (i - 1.5) * 0.08);
+    priceTag(ctx, rx, ry - 75, 0.62 * pop(t, seg.r0[0] + 0.5), '$100');
+    ctx.restore();
+    txt(ctx, 'No interest.', px, 985, 64, C.green, { weight: 800, alpha: fade(t, wt('r0', 'no')) * (1 - fade(t, wt('r0', 'same') - 0.2)) });
+    txt(ctx, 'Nothing extra if you pay on time.', px, 1050, 46, C.ink, { weight: 800, alpha: fade(t, wt('r0', 'nothing')) * (1 - fade(t, wt('r0', 'same') - 0.2)) });
+    scaled(ctx, px, 1010, pop(t, wt('r0', 'same')) * (1 - fade(t, wt('r0', 'where') - 0.2)), () => txt(ctx, '4 × $25 = $100', 0, 0, 72, C.ink));
+    scaled(ctx, px, 1010, pop(t, wt('r0', 'where')), () => txt(ctx, 'So where is the trap?', 0, 0, 72, C.gold));
+    const out = 1 - clamp((t - seg.r0[0]) / 0.45); if (out > 0) { ctx.fillStyle = `rgba(74,42,79,${out})`; ctx.fillRect(0, 0, W, H); }
+    chapter6(ctx, t);
+    cornerBill(ctx, t);
+  }
+  function sR1(ctx, t) { // the trap is in your head
+    bg(ctx);
+    const z = io(t, seg.r1[0], 1.6);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(1 + 0.35 * z, 1 + 0.35 * z); ctx.translate(-W / 2, -H / 2 + 120 * z);
+    act(ctx, t, [
+      { t: 0, pose: 'think', expr: 'deadpan' },
+      { t: wt('r1', 'head') - 0.15, pose: 'shock', expr: 'realization', anim: 'stagger', dur: 0.2 },
+    ], { x: 620, s: 1.1 });
+    ctx.restore();
+    scaled(ctx, 1330, 380, pop(t, line.r1.t + 0.1), () => txt(ctx, 'Not in the price.', 0, 0, 76, C.mute));
+    scaled(ctx, 1330, 520, pop(t, wt('r1', 'it') - 0.1), () => txt(ctx, 'In your head.', 0, 0, 110, PURPLE));
+    cornerBill(ctx, t);
+  }
+  function sR2(ctx, t) { // the study: store adds a pay-later button
+    bg(ctx);
+    txt(ctx, 'Study: a big US store adds pay-later', W / 2 - 150, 150, 56, C.ink, { weight: 800, alpha: fade(t, line.r2.t) });
+    txt(ctx, 'Source: Maesen & Ang, Journal of Marketing, 2025', 260, 1040, 30, C.mute, { weight: 700, align: 'left', alpha: fade(t, line.r2.t) });
+    const card = (x, label, withBtn, k) => scaled(ctx, x, 560, k, () => {
+      G.rrect(ctx, -300, -280, 600, 560, 30, { fill: C.paper, seed: 1410 + x });
+      txt(ctx, label, 0, -215, 40, C.paperInk, { weight: 800 });
+      txt(ctx, 'Total', -200, -110, 40, C.paperInk, { align: 'left', weight: 700 }); txt(ctx, '$100.00', 200, -110, 44, C.paperInk, { align: 'right' });
+      G.rrect(ctx, -240, -40, 480, 100, 20, { fill: '#2A2F3A', seed: 1411 }); txt(ctx, 'PAY NOW', 0, 24, 46, C.paper);
+      if (withBtn) { const kb = pop(t, wt('r2', 'button') - 0.1); scaled(ctx, 0, 140, kb * (1 + 0.04 * Math.sin(t * 5)), () => { G.rrect(ctx, -240, -50, 480, 100, 20, { fill: PURPLE, seed: 1412 }); txt(ctx, 'PAY IN 4 × $25', 0, 16, 44, C.paperInk); }); }
+    });
+    card(560, 'BEFORE', false, pop(t, line.r2.t + 0.2));
+    card(1300, 'AFTER', true, pop(t, wt('r2', 'after') - 0.1));
+    scaled(ctx, W / 2 - 30, 950, pop(t, wt('r2', 'same') - 0.1), () => txt(ctx, 'Same store. Same people.', 0, 0, 56, C.gold));
+    cornerBill(ctx, t);
+  }
+  function sR3(ctx, t) { // +9% more often, +10% bigger orders
+    bg(ctx);
+    const base = 820;
+    const grp = (x, title, v, t0, lab) => {
+      txt(ctx, title, x, base + 70, 46, C.ink, { weight: 800, alpha: fade(t, line.r3.t) });
+      const h0 = 360, h1 = h0 * (1 + v / 100) * 1.0, g = ease.outCubic(clamp((t - t0) / 0.6));
+      G.rrect(ctx, x - 190, base - h0, 160, h0, 10, { fill: C.mute, seed: 1420 + x });
+      txt(ctx, 'before', x - 110, base - h0 - 20, 30, C.mute, { weight: 700 });
+      if (t > t0) { const h = lerp(h0, h1 + 70, g); G.rrect(ctx, x + 30, base - h, 160, h, 10, { fill: PURPLE, seed: 1421 + x }); scaled(ctx, x + 110, base - h - 50, pop(t, t0 + 0.3), () => txt(ctx, lab, 0, 0, 70, PURPLE)); }
+    };
+    G.line(ctx, [[200, base], [1500, base]], { color: C.mute, lw: 5, seed: 1425 });
+    grp(500, 'HOW OFTEN', 9, wt('r3', 'nine'), '+9%');
+    grp(1150, 'ORDER SIZE', 10, wt('r3', 'ten'), '+10%');
+    txt(ctx, '(bars not to scale)', 1700, base, 26, C.mute, { weight: 600, alpha: fade(t, wt('r3', 'ten')) });
+    cornerBill(ctx, t);
+  }
+  function cart(ctx, x, y, k) { scaled(ctx, x, y, k, () => { G.line(ctx, [[-260, -200], [-200, -200], [-150, 80], [200, 80]], { color: C.ink, lw: 12, seed: 1430 }); G.poly(ctx, [[-190, -150], [250, -150], [210, 40], [-150, 40]], { fill: 'rgba(255,246,233,0.12)', seed: 1431 }); G.line(ctx, [[-190, -150], [250, -150], [210, 40], [-150, 40], [-190, -150]], { color: C.ink, lw: 8, seed: 1432 }); G.ellipse(ctx, -110, 130, 26, 26, { fill: C.ink, seed: 1433 }); G.ellipse(ctx, 170, 130, 26, 26, { fill: C.ink, seed: 1434 }); }); }
+  function sR4(ctx, t) { // nothing got cheaper; extra things drop into the cart
+    bg(ctx);
+    cart(ctx, 1000, 640, 1.2);
+    const items = [['CANDLE', '#F2B33D'], ['HEADPHONES #3', '#6FC3FF'], ['CASE FOR A CASE', PURPLE], ['MORE SOCKS', '#3CCB8F']];
+    const a = wt('r4', 'more');
+    items.forEach(([n, col], i) => {
+      const t0 = a + i * 0.3, u = clamp((t - t0) / 0.45); if (t < t0) return;
+      const x = 820 + i * 110, y = lerp(-80, 500 - (i % 2) * 40, ease.outBounce ? ease.outBounce(u) : ease.outCubic(u));
+      G.rrect(ctx, x - 70, y - 60, 140, 120, 12, { fill: col, seed: 1440 + i });
+      txt(ctx, n, x, y + 110 + (i % 2) * 34, 26, C.ink, { weight: 800, alpha: fade(t, t0 + 0.45) });
+    });
+    scaled(ctx, 520, 300, pop(t, line.r4.t + 0.1), () => txt(ctx, 'Nothing got cheaper.', 0, 0, 64, C.ink));
+    scaled(ctx, 520, 400, pop(t, wt('r4', 'felt') - 0.1), () => txt(ctx, 'It only felt cheaper.', 0, 0, 64, PURPLE));
+    cornerBill(ctx, t);
+  }
+  function sR5(ctx, t) { // chalk: $4,000 online, half via pay-later, +20% = $400 a year
+    bg(ctx, 0);
+    const rows = [['$4,000', 'online a year', line.r5.t + 0.2, C.ink], ['½ → $2,000', 'through pay-later', wt('r5', 'half'), C.ink], ['+20%', 'more orders, bigger orders', wt('r5', 'twenty'), C.gold], ['= $400', 'a year Sam would not spend', wt('r5', 'four', 1), C.red]];
+    rows.forEach(([a, b, t0, col], i) => { const y = 230 + i * 190; scaled(ctx, 820, y, pop(t, t0), () => txt(ctx, a, 0, 0, 120, col, { align: 'right' })); txt(ctx, b, 880, y - 14, 52, C.mute, { align: 'left', weight: 700, alpha: fade(t, t0 + 0.2) }); });
+    if (t > rows[3][2] - 0.15) G.line(ctx, [[380, 630], [380 + 460 * io(t, rows[3][2] - 0.15, 0.3), 630]], { color: C.ink, lw: 7, seed: 1450 });
+    txt(ctx, '(+9% orders × +10% size ≈ +20%)', 880, 650, 32, C.mute, { weight: 600, align: 'left', alpha: fade(t, wt('r5', 'twenty') + 0.4) });
+  }
+  function sR6(ctx, t) { // ten years: $4,000
+    bg(ctx);
+    const sh = 22 * hit(t, ev.stamp6, 6);
+    ctx.save(); ctx.translate(U.noise1(t * 40, 1) * sh, U.noise1(t * 40, 2) * sh);
+    txt(ctx, '$400 × 10 years', W / 2, 250, 70, C.mute, { alpha: fade(t, line.r6.t) });
+    const k = t < ev.stamp6 ? 0 : lerp(2.6, 1, ease.outCubic(clamp((t - ev.stamp6) / 0.16)));
+    scaled(ctx, W / 2, 560, k, () => { ctx.rotate(-0.07); G.rrect(ctx, -520, -170, 1040, 340, 30, { stroke: C.red, lw: 16, seed: 13 }); txt(ctx, 'TRAP #6  PAY IN 4', 0, -70, 54, C.red); txt(ctx, '$4,000', 0, 110, 190, C.red); });
+    act(ctx, t, [
+      { t: 0, pose: 'think', expr: 'deadpan' },
+      { t: ev.stamp6, pose: 'shock', expr: 'realization', anim: 'stagger', sweat: 1, dur: 0.18 },
+      { t: ev.stamp6 + 1.1, pose: 'facepalm', expr: 'disappointed', dur: 0.5 },
+    ], { x: 260, s: 0.85 });
+    ctx.restore();
+    const f = hit(t, ev.stamp6, 12); if (f > 0.02) { ctx.fillStyle = `rgba(255,246,233,${0.5 * f})`; ctx.fillRect(0, 0, W, H); }
+    cornerBill(ctx, t);
+  }
+  function sR7(ctx, t) { // halfway: $12,050 ≈ $100 a month. Sam would be fine.
+    bg(ctx);
+    const m = io(t, seg.r7[0], 0.8);
+    act(ctx, t, [
+      { t: 0, pose: 'sad', expr: 'deadpan', droop: 0.4 },
+      { t: wt('r7', 'hurts') - 0.1, pose: 'akimbo', expr: 'confident', anim: 'nod' },
+    ], { x: 330, s: 0.95 });
+    txt(ctx, 'HALFWAY', 1150, 170, 60, C.mute, { weight: 800, alpha: fade(t, line.r7.t) });
+    bill(ctx, t, lerp(CORNER[0], 1150, m), lerp(CORNER[1], 420, m), lerp(CORNER[2], 1.5, m));
+    scaled(ctx, 1150, 700, pop(t, wt('r7', 'one') - 0.1), () => { txt(ctx, '≈ $100 a month', 0, 0, 100, C.gold); });
+    scaled(ctx, 1150, 860, pop(t, wt('r7', 'fine') - 0.15), () => txt(ctx, 'It hurts. Sam would be fine.', 0, 0, 60, C.ink));
+  }
+  function sR8(ctx, t) { // the next four are different: congratulated, 8x more
+    bg(ctx);
+    const z = io(t, seg.r8[0], 1.0);
+    cam(ctx, lerp(1.0, 1.25, z), lerp(W / 2, DX(6) - 40, z), lerp(H / 2, 540, z), () => {
+      doorsRow(ctx, t, { each: (i) => ({ locked: i === 8, open: i < 4 ? 1 : 0, glow: null, tag: i === 0 ? { k: 1, text: '$1,950' } : i === 1 ? { k: 1, text: '$2,500' } : i === 2 ? { k: 1, text: '$3,600' } : i === 3 ? { k: 1, text: '$4,000' } : null }) });
+      const gl = fade(t, wt('r8', 'different') - 0.2, 0.4);
+      for (let i = 4; i < 8; i++) if (gl > 0) { ctx.save(); ctx.globalAlpha = 0.35 * gl * (0.85 + 0.15 * Math.sin(t * 4 + i)); ctx.fillStyle = C.gold; ctx.fillRect(DX(i) - 80, DFLOOR - 330, 160, 330); ctx.restore(); }
+      const cg = wt('r8', 'congratulate');
+      if (t > cg - 0.2) { for (let i = 0; i < 60; i++) { const u = (t - cg + 0.2) * 0.5 + (i * 0.37) % 1; const x = DX(4) - 100 + (i * 53) % 900, y = ((u * 700) % 760) + 60; G.rrect(ctx, x, y, 12, 20, 3, { fill: [C.gold, C.green, PURPLE, C.red][i % 4], seed: 1500 + i }); }
+        for (let i = 4; i < 8; i++) scaled(ctx, DX(i), DFLOOR - 400, pop(t, cg + (i - 4) * 0.12), () => { G.rrect(ctx, -88, -26, 176, 52, 10, { fill: C.green, seed: 1520 + i }); txt(ctx, 'WELL DONE!', 0, 10, 26, C.paperInk); }); }
+    });
+    { ctx.save(); const gr = ctx.createLinearGradient(0, 880, 0, 960); gr.addColorStop(0, 'rgba(8,28,22,0)'); gr.addColorStop(1, 'rgba(8,28,22,0.92)'); ctx.fillStyle = gr; ctx.fillRect(0, 880, W, 80); ctx.fillStyle = 'rgba(8,28,22,0.92)'; ctx.fillRect(0, 960, W, H - 960); ctx.restore(); }
+    scaled(ctx, W / 2, 1010, pop(t, wt('r8', 'eight') - 0.1), () => txt(ctx, 'The next four: 8× everything so far.', 0, 0, 66, C.gold));
+    cornerBill(ctx, t);
+  }
+  function pig(ctx, x, y, k) { scaled(ctx, x, y, k, () => { G.ellipse(ctx, 0, 0, 90, 66, { fill: '#F4A7B9', seed: 1530 }); G.ellipse(ctx, 86, -6, 26, 22, { fill: '#E58FA4', seed: 1531 }); G.ellipse(ctx, -40, -58, 16, 20, { fill: '#E58FA4', seed: 1532 }); G.ellipse(ctx, 40, -22, 7, 7, { fill: C.paperInk, seed: 1533 }); G.rrect(ctx, -20, -66, 40, 8, 4, { fill: C.paperInk, seed: 1534 }); for (const dx of [-50, -10, 30, 60]) G.rrect(ctx, dx - 10, 50, 20, 34, 6, { fill: '#E58FA4', seed: 1535 + dx }); }); }
+  function sR9(ctx, t) { // the first one is the most careful thing Sam does: door #5, piggy bank
+    bg(ctx);
+    const z = io(t, seg.r9[0], 1.2) + 0.06 * clamp((t - seg.r9[0]) / 6);
+    const k = lerp(1.25, 1.9, z), cx = lerp(DX(4) + 300, DX(4) + 120, z), cy = 555;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-cx, -cy);
+    const op = 0.75 * io(t, wt('r9', 'careful') - 0.2, 0.8);
+    doorsRow(ctx, t, { each: (i) => ({ locked: i === 8, open: i === 4 ? op : i < 4 ? 1 : 0, glow: i === 4 ? '#3A2A33' : null, tag: i === 3 ? { k: 1, text: '$4,000' } : i === 4 ? { k: pop(t, wt('r9', 'careful') + 0.4), text: '#5  $ ?' } : null }) });
+    if (op > 0.05) { const x0 = DX(4) - 70 + 140 * (1 - 0.72 * op); ctx.save(); ctx.beginPath(); ctx.rect(x0, DFLOOR - 320, DX(4) + 70 - x0, 320); ctx.clip(); pig(ctx, DX(4) + 45, DFLOOR - 60, 0.45); ctx.restore(); }
+    ctx.restore();
+    { ctx.save(); const gr = ctx.createLinearGradient(0, 880, 0, 960); gr.addColorStop(0, 'rgba(8,28,22,0)'); gr.addColorStop(1, 'rgba(8,28,22,0.92)'); ctx.fillStyle = gr; ctx.fillRect(0, 880, W, 80); ctx.fillStyle = 'rgba(8,28,22,0.92)'; ctx.fillRect(0, 960, W, H - 960); ctx.restore(); }
+    scaled(ctx, W / 2, 1010, pop(t, wt('r9', 'most') - 0.1), () => txt(ctx, 'Next: the most careful thing Sam does.', 0, 0, 70, C.gold));
+    cornerBill(ctx, t);
+  }
+
+  seg.p1[1] = seg.p2[1]; seg.p1b[1] = seg.p2[1]; seg.q1[1] = seg.q3[1]; seg.q2[1] = seg.q3[1]; // the two timelines are one continuous chalk scene
+  const SCENES = { h0: sH0, i0: sI0, i1: sI1, i2: sI2, i3: sI3, i4: sI4, i5: sI5, i6: sI6, n0: sN0, n1: sN1, n2: sN2, n3: sN3, n4: sN4, n5: sN5, n6: sN6, n7: sN7, n8: sN8, p0: sP0, p1: sP12, p1b: sP12, p2: sP12, p3: sP3, p4: sP4, p5: sP5, p6: sP6, q0: sQ0, q1: sQ123, q2: sQ123, q3: sQ123, q4: sQ4, q5: sQ5, q6: sQ6, q7: sQ7, q8: sQ8, r0: sR0, r1: sR1, r2: sR2, r3: sR3, r4: sR4, r5: sR5, r6: sR6, r7: sR7, r8: sR8, r9: sR9 };
+  const CHALKY = { n4: 1, n5: 1, p1: 1, p1b: 1, p2: 1, q6: 1, r5: 1 };
+  const sceneAt = (t) => S.order.find((id) => t < seg[id][1]) || 'r9';
+
+  Studio.film({
+    duration: S.DURATION,
+    draw(ctx, t) {
+      const id = sceneAt(t);
+      const want = CHALKY[id] ? 'chalk' : 'flat';
+      if (G.styleName !== want) G.setStyle(want);
+      C = CHALKY[id] ? CHALK : FLAT;
+      const zz = 1 + 0.035 * clamp((t - seg[id][0]) / Math.max(1, seg[id][1] - seg[id][0]));
+      ctx.save(); ctx.translate(W / 2, H * 0.55); ctx.scale(zz, zz); ctx.translate(-W / 2, -H * 0.55);
+      SCENES[id](ctx, t);
+      ctx.restore();
+      // a quick dip at each cut keeps the picture moving
+      const a = t - seg[id][0];
+      if (id !== 'h0' && id !== 'p0' && id !== 'q0' && id !== 'r0' && a < 0.18) { ctx.fillStyle = `rgba(10,33,27,${0.55 * (1 - a / 0.18)})`; ctx.fillRect(0, 0, W, H); }
+    },
+    post: (t) => (CHALKY[sceneAt(t)] ? { paper: 0.4, vignette: 0.3, grain: 0.05 } : { paper: 0, vignette: 0.28, grain: 0.03 }),
+    fadeOut: 0,
+  });
+})();
