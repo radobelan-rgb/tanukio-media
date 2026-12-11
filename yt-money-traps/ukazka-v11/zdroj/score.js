@@ -111,13 +111,13 @@
   // trap #5
   sfx.push({ t: line.r9.end + 0.05, k: 'whoosh' }, { t: ev.chapter5, k: 'hit' });
   for (let i = 0; i < 6; i++) sfx.push({ t: wt('s0', 'three') + i * 0.55 + 0.5, k: 'coin' });
-  sfx.push({ t: wt('s0', 'praises'), k: 'coins' }, { t: wt('s1', 'thirty'), k: 'pop' }, { t: wt('s2', 'zero'), k: 'pop' }, { t: wt('s2', 'seven'), k: 'sad' });
+  sfx.push({ t: wt('s0', 'praises'), k: 'coins' }, { t: wt('s1', 'thirty'), k: 'pop' }, { t: wt('s2', 'zero'), k: 'pop' });
   sfx.push({ t: wt('s3', 'three'), k: 'chalk' }, { t: wt('s3', 'thirty-two'), k: 'chalk' }, { t: wt('s4', 'what'), k: 'hit' });
   sfx.push({ t: wt('s5', 'index'), k: 'ding' }, { t: wt('s5', 'forty-nine'), k: 'pop' }, { t: wt('s6', 'falls'), k: 'hit' }, { t: wt('s7', 'twelve'), k: 'hit' }, { t: ev.stamp5, k: 'stamp' });
   sfx.push({ t: wt('s9', 'but'), k: 'whoosh' }, { t: wt('s10', 'best'), k: 'door' });
   // trap #4
   sfx.push({ t: line.s10.end + 0.05, k: 'whoosh' }, { t: ev.chapter4, k: 'hit' }, { t: wt('t0', 'raise'), k: 'coins' }, { t: wt('t0', 'three'), k: 'ding' }, { t: wt('t0', 'where'), k: 'pop' });
-  sfx.push({ t: wt('t1', 'three'), k: 'pop' }, { t: wt('t1', 'gym'), k: 'swap' }, { t: wt('t1', 'grocery'), k: 'swap' }, { t: wt('t2', 'exactly'), k: 'sad' });
+  sfx.push({ t: wt('t1', 'three'), k: 'pop' }, { t: wt('t1', 'gym'), k: 'swap' }, { t: wt('t1', 'grocery'), k: 'swap' });
   for (let i = 0; i < 40; i += 4) sfx.push({ t: wt('t3', 'forty') - 0.2 + 0.3 + i * 0.075, k: 'tap' });
   sfx.push({ t: wt('t4', 'half'), k: 'whoosh' }, { t: wt('t4', 'one'), k: 'pop' }, { t: ev.stamp4, k: 'stamp' });
   sfx.push({ t: wt('t6', 'automatic'), k: 'ding' }, { t: wt('t6', 'savings'), k: 'coin' }, { t: wt('t7', 'buy'), k: 'coins' }, { t: wt('t8', 'biggest'), k: 'door' });
@@ -139,7 +139,7 @@
   sfx.push({ t: wt('w4', 'cut') + 0.2, k: 'swap' }, { t: wt('w4', 'coffee') - 0.2, k: 'pop' }, { t: wt('w5', 'big') - 0.2, k: 'whoosh' }, { t: wt('w5', 'big') + 0.6, k: 'ding' });
   sfx.push({ t: wt('w6', 'seventy-two'), k: 'hit' }, { t: wt('w6', 'two') - 0.1, k: 'pop' }, { t: wt('w7', 'multiply'), k: 'tap' }, { t: wt('w7', 'twelve') - 0.1, k: 'tap' }, { t: wt('w7', 'years') - 0.1, k: 'tap' }, { t: wt('w7', 'years') + 0.6, k: 'stamp' }, { t: wt('w7', 'would') - 0.1, k: 'pop' });
   sfx.push({ t: seg.z0[0] + 0.1, k: 'rise' }, { t: wt('z0', 'about') + 0.4, k: 'coins' }, { t: line.z1.t, k: 'hit' }, { t: wt('z1', 'phones'), k: 'pop' }, { t: wt('z1', 'spare'), k: 'pop' }, { t: wt('z1', 'smell'), k: 'pop' });
-  sfx.push({ t: wt('z2', 'none') - 0.1, k: 'sad' }, { t: wt('z3', 'pick') - 0.1, k: 'pop' }, { t: wt('z3', 'multiply') - 0.1, k: 'ding' }, { t: line.z4.t, k: 'pop' }, { t: wt('z4', 'seven') - 0.1, k: 'pop' }, { t: wt('z4', 'one') - 0.1, k: 'ding' });
+  sfx.push({ t: wt('z3', 'pick') - 0.1, k: 'pop' }, { t: wt('z3', 'multiply') - 0.1, k: 'ding' }, { t: line.z4.t, k: 'pop' }, { t: wt('z4', 'seven') - 0.1, k: 'pop' }, { t: wt('z4', 'one') - 0.1, k: 'ding' });
   for (let i = 0; i < 9; i++) sfx.push({ t: wt('i3', 'nine') + i * 0.14, k: 'tap' });
   const markers = { billUp: ev.billUp, lock: ev.lock, chapter: ev.chapter, stamp: ev.stamp, chapter8: ev.chapter8, stamp8: ev.stamp8, chapter7: ev.chapter7, stamp7: ev.stamp7, chapter6: ev.chapter6, stamp6: ev.stamp6, chapter5: ev.chapter5, stamp5: ev.stamp5, chapter4: ev.chapter4, stamp4: ev.stamp4, chapter3: ev.chapter3, stamp3: ev.stamp3, chapter2: ev.chapter2, stamp2: ev.stamp2, chapter1: ev.chapter1 };
   const SCORE = { FPS, FORMAT, W, H, SAFE, DURATION, clock, T: clock.T, BEAT: clock.BEAT, STYLE: 'flat', line, seg, wt, ev, sfx, markers, order };
