@@ -52,3 +52,17 @@ Predvoľby sú v `Ch.tanuki.POSES` a `Ch.tanuki.EXPRESSIONS`.
 
 - Všetko kresli ako čistú funkciu času `t`, žiadne `Math.random`.
 - Pohyb zarovnávaj na takty zo `score.js`.
+
+## v14 (11. 12. 2026, schválil Rado)
+
+Telo upravené podľa Radových pripomienok, tvár je rovnaká ako v13 (`tanuki-v13.js` ostáva v priečinku):
+- krátky krk medzi kapucňou a hlavou (`neck`, predvolene 44),
+- dlhšie tvarované nohy s poloblúčikom na kolene (`leg`, predvolene 90 = o toľko vyššie sedí celé telo),
+- kúsok panvy pod mikinou so zaobleným oblúkom medzi nohami a čiernym obrysom.
+Postava je teraz vysoká asi 830 jednotiek pri `s = 1` (v13 asi 700), preto pri výmene zmenši `s` asi na 0,85×.
+
+### Herectvo (`tanuki-acting.js`)
+Načítaj za `tanuki.js`. `Ch.tanukiAct(ctx, t, keys, base)` prehrá kľúčové pózy s plynulým prechodom (nádych a dokmit), dýchaním, žmurkaním a pohybom chvosta.
+- `keys`: `[{ t, pose, expr, x, anim, dur, sweat, droop, look }]`, `anim`: `wave`, `shake`, `nod`, `bounce`, `stagger`.
+- nové pózy: `facepalm`, `think`, `akimbo`, `thumbs`, `shock`, `present`, `sad` (sklamanie; `slump` rozširuje trup, nepoužívať).
+- `base`: `{ x, y, s, sx, rot }`.

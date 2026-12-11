@@ -194,7 +194,10 @@
       prop = null,                 // (ctx, [x, y]) => draw a held prop between the hands (under the fingers), in character units
       tail = 0, santa = false, sweat = 0, blush = 0, shadow = true, legs = true,
       bag = true,                  // green sling bag (strap + buckle + flap bag at the hip)
+      leg = 90,                    // v14: extra leg length (units) - the whole upper body sits this much higher
+      neck = 44,                   // v14: a short furry neck between the hood roll and the head
     } = o;
+    const DL = leg;
     void expr;
     const P = resolvePose(pose);
     if (handL) { P.handL = handL; P.elbowL = null; }
@@ -214,7 +217,7 @@
     };
     // torso frame: everything above the hips leans and squashes about the hip pivot
     const PIV = [0, -190], cl = Math.cos(P.lean), sl = Math.sin(P.lean), qy = P.squash, qx = 1 + (1 - P.squash) * 0.6;
-    const fwd = (p) => { const ax = (p[0] - PIV[0]) * qx, ay = (p[1] - PIV[1]) * qy; return [PIV[0] + ax * cl - ay * sl, PIV[1] + ax * sl + ay * cl]; };
+    const fwd = (p) => { const ax = (p[0] - PIV[0]) * qx, ay = (p[1] - PIV[1]) * qy; return [PIV[0] + ax * cl - ay * sl, PIV[1] + ax * sl + ay * cl - DL]; };
     const inv = (p) => { const ax = p[0] - PIV[0], ay = p[1] - PIV[1]; return [PIV[0] + (ax * cl + ay * sl) / qx, PIV[1] + (-ax * sl + ay * cl) / qy]; };
 
     // --- tail (behind): big bushy comma standing up beside the body, broad dark / light bands bowed across it, dark tip
@@ -261,18 +264,31 @@
     // --- legs: short grey-brown fur legs, dark-brown socks with a zigzag fur edge, big dark feet with toes
     if (legs) for (const sd of [-1, 1]) {
       const M = (pts) => mir(pts, sd);
-      const leg = M([[3, -196], [110, -196], [109, -150], [100, -100], [95, -40], [45, -40], [38, -96], [22, -138], [5, -162]]);
+      const leg = M(smooth([[4, -202 - DL], [112, -202 - DL], [116, -166 - DL * 0.75], [111, -122 - DL * 0.4], [101, -84], [97, -40], [45, -40], [42, -78], [34, -118 - DL * 0.35], [22, -150 - DL * 0.6], [8, -170 - DL * 0.85]]));
       G.shape(ctx, leg, { fill: FUR, stroke: LINE, lw: 4.5, seed: seed + 5 + sd, amp: 0.5 });
       ctx.save(); ctx.beginPath(); G.path(ctx, leg); ctx.clip();
       G.shape(ctx, M([[28, -62], [38, -74], [47, -60], [58, -80], [68, -60], [80, -78], [90, -60], [101, -73], [114, -62], [114, -20], [28, -20]]), { fill: PAW, lw: 0, amp: 0, seed: seed + 6, second: false });
       ctx.restore();
       G.shape(ctx, leg, { stroke: LINE, lw: 4.5, seed: seed + 5 + sd, amp: 0.5 });
+      { const ky = -112 - DL * 0.42; G.line(ctx, M(quad([56, ky], [74, ky + 11], [92, ky - 2], 6)), { lw: 3, color: 'rgba(21,18,16,0.75)', seed: seed + 7 + sd, amp: 0.2 }); } // knee
       G.shape(ctx, smooth(M([[36, -20], [44, -42], [66, -55], [100, -55], [130, -45], [147, -25], [142, -7], [114, 1], [62, 1], [40, -5]])), { fill: PAW, stroke: LINE, lw: 4.5, seed: seed + 8 + sd, amp: 0.4 });
       for (const tx of [72, 97, 121]) G.line(ctx, M(quad([tx - 3, -1], [tx - 1, -11], [tx + 4, -17], 4)), { lw: 3, color: LINE, seed: seed + 9 + tx, amp: 0.3 });
     }
 
+    // --- pelvis (v14): a little rounded fur bottom peeking out under the hoodie hem, crotch notch in the middle
+    if (legs) {
+      const pv = smooth([[-116, -214 - DL], [116, -214 - DL], [124, -180 - DL], [116, -150 - DL], [80, -132 - DL], [44, -126 - DL], [24, -132 - DL], [10, -140 - DL], [0, -142 - DL], [-10, -140 - DL], [-24, -132 - DL], [-44, -126 - DL], [-80, -132 - DL], [-116, -150 - DL], [-124, -180 - DL]]);
+      G.shape(ctx, pv, { fill: FUR, stroke: LINE, lw: 4.5, seed: seed + 4, amp: 0.4 });
+      ctx.save(); ctx.beginPath(); G.path(ctx, pv); ctx.clip();
+      ctx.fillStyle = 'rgba(40,25,15,0.18)'; ctx.fillRect(-130, -214 - DL, 260, 26);
+      ctx.restore();
+      // outline: the hips on both sides and the rounded arch between the legs (the flat style drops strokes on filled shapes)
+      for (const sd of [-1, 1]) G.line(ctx, mir(spline([[112, -214 - DL], [123, -184 - DL], [118, -156 - DL], [110, -146 - DL]], 6), sd), { lw: 4.5, color: LINE, seed: seed + 13 + sd, amp: 0.3 });
+      G.line(ctx, spline([[30, -130 - DL], [12, -140 - DL], [0, -142 - DL], [-12, -140 - DL], [-30, -130 - DL]], 6), { lw: 4.5, color: LINE, seed: seed + 15, amp: 0.3 });
+    }
     // ===== torso frame (leans / squashes about the hips): hoodie, bag, arms, head
     ctx.save();
+    ctx.translate(0, -DL);
     ctx.translate(PIV[0], PIV[1]); ctx.rotate(P.lean); ctx.scale(qx, qy); ctx.translate(-PIV[0], -PIV[1]);
     const ch = P.chest, sL = P.shL, sR = P.shR, sM = (sL + sR) / 2;
     // --- hoodie: compact rounded torso, kangaroo pocket, ribbed hem; the hood roll is drawn later, over the sleeves
@@ -423,7 +439,13 @@
     if (bag && bagOver) drawBag();
 
     // --- head
-    const hdX = HEAD_X + P.headX, hdY = HEAD_Y + headY + P.headY - sM * 0.5, hdRot = headRot + P.headRot;
+    const hdX = HEAD_X + P.headX, hdY = HEAD_Y - neck + headY + P.headY - sM * 0.5, hdRot = headRot + P.headRot;
+    if (neck > 0) { // v14 neck: a short fur column from inside the hood roll up under the jaw
+      const nb = -478 + hy, nt = hdY + 64;
+      const nk = smooth([[-44, nb], [-40, (nb + nt) / 2], [-48, nt], [52, nt], [44, (nb + nt) / 2], [48, nb]]);
+      G.shape(ctx, nk, { fill: FUR, stroke: LINE, lw: 4, seed: seed + 2, amp: 0.3 });
+      G.line(ctx, [[-30, nt - 6], [-26, nb + 6]], { lw: 2.5, color: 'rgba(40,25,15,0.35)', seed: seed + 3, amp: 0.3 });
+    }
     out.head = local2world(fwd([hdX, hdY]));
     ctx.save();
     ctx.translate(hdX, hdY);
