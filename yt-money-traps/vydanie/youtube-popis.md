@@ -54,5 +54,5 @@ Narration is an AI voice. Animation and music made for this video.
 - Sporiaci účet (FDIC národný priemer): 0,39 % (marec 2026), vo videu 0,4 % ✓
 
 ## Pripnutý komentár
-Which trap got you? Mine was #2. 🚗
+Which trap got you? Write the number below. 👇
 If you want to see your own numbers, I built a free app that scans receipts and shows where the money goes: https://t.mtrbio.com/tanukio-yt
