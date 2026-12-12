@@ -6,6 +6,8 @@ Every Money Trap the Middle Class Falls Into (Ranked)
 Záložný: 9 "Good Ideas" That Cost the Middle Class $104,700
 
 ## Popis
+Track where your money really goes. Tanukio, free on Google Play: https://t.mtrbio.com/tanukio-yt
+
 Sam does everything right. Good job, no debt drama, careful with money. And over ten years, Sam still loses $104,700, to nine decisions that everyone calls sensible.
 
 We ranked all nine money traps from the cheapest to the most expensive. Trap #1 is not a purchase at all. It is one question, and it is hiding behind five of the others.
@@ -44,9 +46,13 @@ Narration is an AI voice. Animation and music made for this video.
 - Koncová obrazovka (posledných ~12 s): 1 video (Short o pasci #9 alebo „Best for viewer“) + tlačidlo Subscribe; pole WATCH NEXT je vľavo, kruh SUBSCRIBE v strede vpravo
 - Kapitoly: zapnuté (časy sú v popise)
 - Tagy: money traps, middle class, personal finance, budgeting, car loan, buy now pay later, saving vs investing, lifestyle creep
-- Bez odkazu na appku (podľa dohody)
+- Odkaz na appku (Rado 11.12. ok): prvý riadok popisu + pripnutý komentár + riadok na koncovej obrazovke „Free app: Tanukio · link in the description“ (klikateľný externý odkaz v koncovej obrazovke YouTube dovolí až v Partnerskom programe)
 
 ## Overenie sadzieb (11.12.2026)
 - Hypotéka 30 r. (Freddie Mac): 6,48 % v júni 2026 (posledné dostupné), vo videu 6,5 % ✓
 - Kreditky (Fed G.19, účty s úrokom): 22,15 % v máji 2026 ✓
 - Sporiaci účet (FDIC národný priemer): 0,39 % (marec 2026), vo videu 0,4 % ✓
+
+## Pripnutý komentár
+Which trap got you? Mine was #2. 🚗
+If you want to see your own numbers, I built a free app that scans receipts and shows where the money goes: https://t.mtrbio.com/tanukio-yt
