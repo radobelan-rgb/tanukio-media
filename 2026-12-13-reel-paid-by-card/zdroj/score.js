@@ -14,7 +14,7 @@
   // edit list: [outStart, outEnd, srcFrameAtOutStart] (30 fps source, real speed)
   const EDL = [[0, 2.6, 120], [2.6, 3.33, 506], [3.33, 3.9, 538], [3.9, 5.0, 700], [5.0, 7.9, 846]];
   const ev = {
-    pay: 0.5, cardIn: 1.4, check: T(1, 1), confirm: 3.07, cat: 4.17, zoomIn: 2.75, zoomOut: 5.75, save: 5.33, home: 5.97, spend: 6.3,
+    pay: 0.5, cardIn: 1.4, check: T(1, 1), confirm: 3.07, cat: 4.17, zoomIn: 3.3, zoomOut: 5.75, save: 5.33, home: 5.97, spend: 6.3,
     end: 7.9, cta: 8.25, reset: DURATION - 0.35,
   };
   const { chords, chordAt } = makeChords(clock, {
