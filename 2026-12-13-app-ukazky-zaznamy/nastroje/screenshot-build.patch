@@ -1,0 +1,74 @@
+diff --git a/app/src/debug/AndroidManifest.xml b/app/src/debug/AndroidManifest.xml
+index 198be17..9a6fea3 100644
+--- a/app/src/debug/AndroidManifest.xml
++++ b/app/src/debug/AndroidManifest.xml
+@@ -9,6 +9,11 @@
+             android:name="google_analytics_adid_collection_enabled"
+             android:value="false" />
+ 
++        <activity
++            android:name=".debug.MarketingDemoSeedActivity"
++            android:exported="true"
++            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
++
+         <activity
+             android:name=".debug.OcrTestLabActivity"
+             android:exported="false">
+diff --git a/app/src/main/java/com/tanukio/app/MainActivity.kt b/app/src/main/java/com/tanukio/app/MainActivity.kt
+index 5afea4a..6c39ef3 100644
+--- a/app/src/main/java/com/tanukio/app/MainActivity.kt
++++ b/app/src/main/java/com/tanukio/app/MainActivity.kt
+@@ -480,7 +480,7 @@ class MainActivity : FragmentActivity() {
+                 appLock.updateConfig(saved.appLockEnabled, saved.appLockTimeoutSeconds)
+                 // Keeps the app out of the recent-apps picture and out of screenshots.
+                 if (saved.appLockEnabled) {
+-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
++                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) // store shots build only
+                 } else {
+                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                 }
+diff --git a/app/src/main/java/com/tanukio/app/ui/components/AdBannerSlot.kt b/app/src/main/java/com/tanukio/app/ui/components/AdBannerSlot.kt
+index f02676d..cc8d96f 100644
+--- a/app/src/main/java/com/tanukio/app/ui/components/AdBannerSlot.kt
++++ b/app/src/main/java/com/tanukio/app/ui/components/AdBannerSlot.kt
+@@ -48,8 +48,7 @@ fun AdBannerSlot(
+     adContent: (@Composable (AdPlacement) -> Unit)? = null
+ ) {
+     if (BuildConfig.DEBUG) {
+-        AdBannerPreview(placement = placement, modifier = modifier)
+-        return
++        return // store screenshots: no ad placeholder
+     }
+ 
+     if (!monetizationState.showAds || adContent == null) return
+diff --git a/app/src/main/java/com/tanukio/app/ui/screens/SettingsScreen.kt b/app/src/main/java/com/tanukio/app/ui/screens/SettingsScreen.kt
+index cfbab14..8203e1e 100644
+--- a/app/src/main/java/com/tanukio/app/ui/screens/SettingsScreen.kt
++++ b/app/src/main/java/com/tanukio/app/ui/screens/SettingsScreen.kt
+@@ -1224,7 +1224,7 @@ fun SettingsScreen(
+                                 onShare = openLearningPackageDialog
+                             )
+ 
+-                            if (BuildConfig.DEBUG) {
++                            if (false /* store shots */) {
+                                 val ocrLabIntent = remember(context) {
+                                     Intent().setClassName(
+                                         context.packageName,
+@@ -1276,7 +1276,7 @@ fun SettingsScreen(
+                                 Text(stringResource(R.string.tutorial_start_full))
+                             }
+ 
+-                            if (BuildConfig.DEBUG) {
++                            if (false /* store shots */) {
+                                 Spacer(Modifier.height(12.dp))
+                                 Text(
+                                     text = "Tutorial workbench (debug)",
+@@ -1312,7 +1312,7 @@ fun SettingsScreen(
+                                 Text(stringResource(R.string.settings_restart_onboarding))
+                             }
+ 
+-                            if (BuildConfig.DEBUG) {
++                            if (false /* store shots */) {
+                                 Spacer(Modifier.height(12.dp))
+                                 Text(
+                                     text = "Onboarding variants (debug)",

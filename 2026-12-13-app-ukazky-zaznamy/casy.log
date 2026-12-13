@@ -1,0 +1,64 @@
+A-scan-foto	2.44	Home, can still spend €821.56
+A-scan-foto	5.99	+ sheet
+A-scan-foto	6.1	tap Scan a receipt
+A-scan-foto	6.96	tap Import from gallery
+A-scan-foto	11.56	photo picked
+A-scan-foto	19.2	tap Next (scan handed to Tanukio)
+A-scan-foto	29.11	form filled (+9.9s after Next incl. ~1s dump lag)
+A-scan-foto	29.11	form: Receipt · GREENLEAF | 25.31 | GREENLEAF
+A-scan-foto	35.62	category chip Groceries
+A-scan-foto	41.88	Save expense
+A-scan-foto	46.87	Home, can still spend €796.25
+A-scan-foto-dotyky	2.31	Home, can still spend €821.56
+A-scan-foto-dotyky	5.78	+ sheet
+A-scan-foto-dotyky	5.94	tap Scan a receipt
+A-scan-foto-dotyky	6.85	tap Import from gallery
+A-scan-foto-dotyky	11.59	photo picked
+A-scan-foto-dotyky	18.98	tap Next (scan handed to Tanukio)
+A-scan-foto-dotyky	28.66	form filled (+9.7s after Next incl. ~1s dump lag)
+A-scan-foto-dotyky	28.66	form: Receipt · GREENLEAF | 25.31 | GREENLEAF
+A-scan-foto-dotyky	34.97	category chip Groceries
+A-scan-foto-dotyky	41.08	Save expense
+A-scan-foto-dotyky	46.21	Home, can still spend €796.25
+B-notifikacia-dotyky	2.46	Home, can still spend €821.56
+B-notifikacia-dotyky	4.13	bank notification posted (Demo Bank)
+B-notifikacia-dotyky	4.78	Tanukio suggestion notification posted (+0.66s)
+B-notifikacia-dotyky	12.74	shade open
+B-notifikacia-dotyky	17.12	tap Tanukio notification
+B-notifikacia-dotyky	22.53	category Groceries
+B-notifikacia-dotyky	28.44	Save expense
+B-notifikacia-dotyky	33.49	Home, can still spend €796.25
+B-notifikacia	2.41	Home, can still spend €821.56
+B-notifikacia	4.06	bank notification posted (Demo Bank)
+B-notifikacia	4.79	Tanukio suggestion notification posted (+0.73s)
+B-notifikacia	12.71	shade open
+B-notifikacia	16.82	tap Tanukio notification
+B-notifikacia	22.26	category Groceries
+B-notifikacia	28.24	Save expense
+B-notifikacia	33.28	Home, can still spend €796.25
+B2-notifikacia-karta-dotyky	2.22	Home, can still spend €821.56
+B2-notifikacia-karta-dotyky	3.86	bank notification posted (Demo Bank)
+B2-notifikacia-karta-dotyky	4.46	Tanukio suggestion notification posted (+0.60s)
+B2-notifikacia-karta-dotyky	18.71	Confirm on Home card
+B2-notifikacia-karta-dotyky	24.1	category Groceries
+B2-notifikacia-karta-dotyky	30.0	Save expense
+B2-notifikacia-karta-dotyky	34.97	Home, can still spend €796.25
+B2-notifikacia-karta	2.24	Home, can still spend €821.56
+B2-notifikacia-karta	3.86	bank notification posted (Demo Bank)
+B2-notifikacia-karta	4.52	Tanukio suggestion notification posted (+0.66s)
+B2-notifikacia-karta	18.73	Confirm on Home card
+B2-notifikacia-karta	24.15	category Groceries
+B2-notifikacia-karta	30.0	Save expense
+B2-notifikacia-karta	35.09	Home, can still spend €796.25
+C-prechadzka-dotyky	0.0	Today
+C-prechadzka-dotyky	7.14	History list
+C-prechadzka-dotyky	14.16	History > Insights
+C-prechadzka-dotyky	19.79	Budget
+C-prechadzka-dotyky	25.4	Documents (warranties)
+C-prechadzka-dotyky	31.58	Today
+C-prechadzka	0.0	Today
+C-prechadzka	7.13	History list
+C-prechadzka	14.13	History > Insights
+C-prechadzka	19.72	Budget
+C-prechadzka	25.35	Documents (warranties)
+C-prechadzka	31.44	Today

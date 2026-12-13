@@ -1,0 +1,16 @@
+from record import *
+from bank import bank
+reset(notifs=True); D.sh("settings put system show_touches 0"); status(); time.sleep(2)
+D.tap_xy(540, 1765, wait=1.8); D.sh("input tap 540 1095"); time.sleep(0.7); D.sh("input tap 243 1602")
+ph = D.wait_for(lambda r: [n for n in r.iter("node") if (n.get("content-desc") or "").startswith("Photo taken")], 20)
+D.tap(ph[0], wait=1.2)
+d = D.by_text("Done")
+if d: D.tap(d[0], wait=1.0)
+wait_text("Next"); time.sleep(1.0); shot("07-scan-preview")
+D.sh("input tap 784 1772"); wait_text("Save expense", timeout=40); time.sleep(1.5); shot("08-scan-form")
+D.tap(D.by_text("Groceries")[0], wait=1.5); shot("09-scan-form-groceries")
+D.tap(D.by_text("Save expense")[0], wait=2.5); wait_text("You can still spend"); time.sleep(1); shot("10-after-scan-home")
+bank("Payment approved", "€25.31 at GREENLEAF, Visa •• 4821"); time.sleep(1.2); shot("11-bank-heads-up")
+time.sleep(4); D.sh("cmd statusbar expand-notifications"); time.sleep(2); shot("12-notification-shade")
+D.sh("cmd statusbar collapse"); time.sleep(1.5); shot("13-home-to-check-card")
+D.tap(D.by_text("Confirm")[0], wait=2.5); shot("14-new-expense-from-notification")
