@@ -45,7 +45,7 @@ fx.addMono(I.tvClick(), ev.shutter, 0.6);
 fx.addMono(I.noiseSweep(0.12, 6000, 1500, { q: 0.8 }), ev.shutter, 0.4);
 fx.addMono(I.thud(140, 0.05), ev.shutter, 0.35);
 // fields found: rising plucks
-for (const [i, t] of [ev.amount, ev.merchant, ev.category].entries()) {
+for (const [i, t] of [ev.amount, ev.merchant].entries()) {
   const g = I.guitar(m(['C5', 'E5', 'G5'][i]), 0.6, { bright: 0.6, seed: i + 1 }); lead.addMono(g, t, 0.55, -0.2 + i * 0.2); verb.addMono(g, t, 0.12);
   fx.addMono(I.pop(1600 + i * 300, 40 + i), t, 0.14);
 }

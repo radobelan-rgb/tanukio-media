@@ -89,13 +89,13 @@
     ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(cx, cy); ctx.rotate(-0.04 * (1 - out)); ctx.scale(1 - 0.25 * out, 1 - 0.25 * out);
     ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
     // crop the photo's dark table edges: show the paper only
-    const sx = 150, sy = 500, sw = 1000, sh = 1220;
+    const sx = 210, sy = 210, sw = 780, sh = 1185;
     const ph = w * sh / sw;
     ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -ph / 2, w, ph);
     if (t >= ev.totalRing) {
       const q = tw(t, ev.totalRing, ev.totalRing + 0.2, ease.outBack), pu = pulse(t, ev.totalRing, 6);
       ctx.strokeStyle = C.green; ctx.lineWidth = 9 + 6 * pu; ctx.globalAlpha = (1 - out) * clamp(q, 0, 1);
-      ctx.beginPath(); ctx.roundRect(-275 - 10 * (1 - q), 90 - 10 * (1 - q), 550 + 20 * (1 - q), 82 + 20 * (1 - q), 18); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-272 - 10 * (1 - q), 88 - 10 * (1 - q), 544 + 20 * (1 - q), 78 + 20 * (1 - q), 18); ctx.stroke();
     }
     ctx.restore();
     // viewfinder corners
@@ -146,21 +146,20 @@
       // zoom into the fields the scan filled in, then back out for Home
       const z = tw(t, ev.phoneIn, ev.amount - 0.05, ease.inOutCubic) * (1 - tw(t, ev.home - 0.3, ev.home, ease.inOutCubic));
       ctx.save(); ctx.beginPath(); ctx.rect(0, 440, W, H - 440); ctx.clip();
-      const fy = cy + (0.33 - 0.5) * h; // screen point (33 % down: the filled fields) that the zoom centres on
-      ctx.translate(cx, lerp(fy, 900, z)); ctx.scale(1 + 0.5 * z, 1 + 0.5 * z); ctx.translate(-cx, -fy);
+      const fy = cy + (0.47 - 0.5) * h; // screen point (47 % down: the filled fields) that the zoom centres on
+      ctx.translate(cx, lerp(fy, 900, z)); ctx.scale(1 + 0.4 * z, 1 + 0.4 * z); ctx.translate(-cx, -fy);
       const m = phone(ctx, IMG.scan, cx, cy, h);
-      highlight(ctx, m, t, ev.amount, [50, 345, 1030, 610]);
-      highlight(ctx, m, t, ev.merchant, [70, 735, 1010, 900]);
-      highlight(ctx, m, t, ev.category, [70, 930, 1010, 1110]);
+      highlight(ctx, m, t, ev.amount, [40, 552, 1040, 680]);
+      highlight(ctx, m, t, ev.merchant, [40, 1136, 1040, 1250]);
       ctx.restore();
     }
     if (swap > 0 && IMG.home) {
       const z = tw(t, ev.home, ev.home + 0.4, ease.inOutCubic) * (1 - tw(t, ev.end - 0.05, ev.end + 0.3, ease.inOutCubic));
       ctx.save(); ctx.beginPath(); ctx.rect(0, 440 * (1 - toEnd), W, H); ctx.clip();
-      const fy = cy + (0.45 - 0.5) * h;
-      ctx.translate(cx, lerp(fy, 930, z)); ctx.scale(1 + 0.35 * z, 1 + 0.35 * z); ctx.translate(-cx, -fy);
+      const fy = cy + (0.5 - 0.5) * h;
+      ctx.translate(cx, lerp(fy, 960, z)); ctx.scale(1 + 0.25 * z, 1 + 0.25 * z); ctx.translate(-cx, -fy);
       const m = phone(ctx, IMG.home, cx, cy, h, swap);
-      if (t < ev.end) { highlight(ctx, m, t, ev.home + 0.5, [50, 300, 1030, 570]); highlight(ctx, m, t, ev.home + 1.0, [60, 1525, 1020, 1660], '#D23B3B'); }
+      if (t < ev.end) { highlight(ctx, m, t, ev.home + 0.5, [40, 384, 1040, 552]); highlight(ctx, m, t, ev.home + 1.0, [40, 1210, 1040, 1540]); }
       ctx.restore();
     }
   }
@@ -212,7 +211,7 @@
     async init() {
       await Studio.loadFont('IX', 'assets/Inter-ExtraBold.otf', 800);
       await Studio.loadFont('IB', 'assets/Inter-Bold.otf', 700);
-      for (const [k, f] of [['scan', 'assets/scan2.png'], ['home', 'assets/home2.png'], ['receipt', 'assets/receipt.jpg']]) IMG[k] = await Studio.loadImage(f);
+      for (const [k, f] of [['scan', 'assets/scan3.png'], ['home', 'assets/home3.png'], ['receipt', 'assets/receipt3.jpg']]) IMG[k] = await Studio.loadImage(f);
     },
     draw(ctx, t) {
       scene(ctx, t);
