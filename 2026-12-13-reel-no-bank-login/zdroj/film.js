@@ -63,7 +63,7 @@
     field('Online banking ID', 'j.smith1987', 300, false);
     const n = S.keys.filter((k) => t >= k.t).length;
     field('Password', '●'.repeat(n), 440, true);
-    if (n < S.keys.length && (t * 2.5) % 1 < 0.6) ctx.fillStyle = C.bank, ctx.fillRect(74 + n * 27.5, 520, 4, 44);
+    if (n < S.keys.length && (t * 2.5) % 1 < 0.6) { ctx.font = '36px IB'; const dw = ctx.measureText('●'.repeat(n)).width; ctx.fillStyle = C.bank; ctx.fillRect(72 + dw + (n ? 4 : 0), 478, 4, 40); }
     field('One-time code', '', 580, false);
     rr(ctx, 44, h - 64 - 20, w - 88, 0, 0);
     ctx.restore();
