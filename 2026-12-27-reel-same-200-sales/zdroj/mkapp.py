@@ -1,0 +1,15 @@
+from PIL import Image, ImageDraw, ImageFont
+b=Image.open('/home/user/shots/08-scan-form.png').convert('RGB')
+e=b.crop((0,160,1080,700)); d=ImageDraw.Draw(e)
+# find merchant text box: 'Receipt · GREENLEAF' around y 360-420 in full -> crop y 200-260
+bg=(255,255,255)
+d.rectangle((228,200,770,262),fill=bg)
+d.rectangle((95,166,185,184),fill=bg)
+fs=ImageFont.truetype('/home/user/dl/dm/DMSans.ttf',13); fs.set_variation_by_name('Bold'); d.text((98,167),'TECH OUTLET',font=fs,fill=(20,20,20))
+fm=ImageFont.truetype('/home/user/dl/dm/DMSans.ttf',44); fm.set_variation_by_name('Medium')
+d.text((232,203),'Receipt · TECH OUTLET',font=fm,fill=(30,32,28))
+amt_bg=e.getpixel((700,470))
+d.rectangle((275,410,600,520),fill=amt_bg)
+fb=ImageFont.truetype('assets/DMSans-Bold.ttf',112)
+d.text((285,398),'38.00',font=fb,fill=(30,32,28))
+e.save('assets/scan.png')
