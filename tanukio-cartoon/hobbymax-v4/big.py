@@ -28,6 +28,7 @@ PAL=mat('paleta',L(196,154,100),0.75); SHRINK=mat('strecova_folia',L(214,212,204
 LAMP=mat('lampa',L(255,250,240),0.5,0,5.0)
 ATL=imgmat(A+'etikety/atlas.png')
 FLG=imgmat(A+'etikety/vlajky.png')
+CEN=imgmat(A+'etikety/cenovky.png')
 FLAGI={n:i for i,n in enumerate(['ELECTRICAL','PAINT','TOOLS','TIMBER','BATHROOM','FLOORING','BUILDING','HOME','FASTENERS','GARDEN','SEASON','SALE'])}
 def matc(c,r=0.55): return mat('p',L(*c),r)
 # ---------------- bmesh helpers (all products of a module baked into one mesh) ----------------
@@ -143,11 +144,12 @@ def make_module(name,dept_l,dept_r,seed,coll,top=True):
     random.seed(seed); mb=MB()
     H=6.2
     for yy in(-BAY/2,BAY/2):
-        for xx in(-0.55,0.55): mb.box((xx,yy,H/2),(0.08,0.08,H),UPR)
+        hu=H if top else 2.3
+        for xx in(-0.55,0.55): mb.box((xx,yy,hu/2),(0.08,0.08,hu),UPR)
         for nx in(-1,1):  # bay marker flags sticking into the aisle
             dp=dept_l if nx<0 else dept_r; fi=FLAGI.get(dp,11)
-            mb.box((nx*0.72,yy,2.42),(0.3,0.01,0.3),RED)
-            for ny in(-1,1): mb.yquad((nx*0.72,yy+ny*0.0062,2.42),0.29,0.29,ny,FLG,fi)
+            mb.box((nx*0.72,yy,2.42 if top else 2.05),(0.3,0.01,0.3),RED)
+            for ny in(-1,1): mb.yquad((nx*0.72,yy+ny*0.0062,2.42 if top else 2.05),0.29,0.29,ny,FLG,fi)
     slat=dept_l in('TOOLS','HOME','BATHROOM','FASTENERS')
     mb.box((0,0,1.15),(0.03,BAY,2.3),mat('slatwall',L(172,98,58),0.6) if slat else mat('zad',L(214,212,206),0.6))
     if slat:
@@ -235,7 +237,8 @@ for v in range(6):
             f=mb.bm.faces.new(vs); f.material_index=mb.mi(ATL); u0=(li%4)/4; v0=1-(li//4+1)/2
             for l,(u,vv) in zip(f.loops,((0,0),(1,0),(1,1),(0,1))): l[mb.uv].uv=(u0+u*0.25,v0+vv*0.5)
     top=0.14+int(random.uniform(1.0,1.5)//h)*h
-    mb.box((0,0.3,top+0.35),(0.9,0.03,0.5),YEL); 
+    mb.box((0,0.3,top+0.35),(0.9,0.03,0.5),YEL); ci=random.randrange(8)
+    for ny in(-1,1): mb.yquad((0,0.3+ny*0.0165,top+0.35),0.86,0.43,ny,CEN,ci,cols=4,rows=2)
     c2=asset_coll(f'ENDCAP_{v}'); mb.obj(f'ENDCAP_{v}',c2); ENDCAP.append(c2)
 print('modules done')
 # ---------------- render LOD cards: ortho side view of each module (variant 0) ----------------
@@ -269,7 +272,7 @@ for x in range(-48,50,6): mb.box((x,-45,FZ+0.0045),(0.012,90,0.002),JM)
 for y in range(-6,-90,-6): mb.box((0,y,FZ+0.0045),(100,0.012,0.002),JM)
 for i in range(70):  # tyre marks / scuffs
     x=random.uniform(-48,48); y=random.uniform(-88,-4); a=random.uniform(0,3.14)
-    mb.box((x,y,FZ+0.005),(random.uniform(0.6,2.5),0.05,0.001),mat('smuha',L(70,66,62),0.5),a)
+    mb.box((x,y,FZ+0.005),(random.uniform(0.6,2.5),0.05,0.001),mat('smuha',L(118,112,104),0.5),a)
 mb.obj('skary_smuhy',COL[0])
 def fplane(c,w,h,m,dz):
     me=bpy.data.meshes.new('okruh'); bm=bmesh.new(); bm.faces.new([bm.verts.new((c[0]+a*w/2,c[1]+b*h/2,FZ+dz)) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new('okruh',me); COL[0].objects.link(o); me.materials.append(m)
@@ -428,6 +431,7 @@ box('mega_banner',(35,-0.5,FZ+4.4),(6,0.06,1.1),MEGA,0); text('MEGA SALE TODAY',
 box('mapa',(38.5,-3.5,FZ+1.55),(1.5,0.06,1.25),WHITE,0)
 plane('mapa_obraz',(38.5,-3.465,FZ+1.55),1.4,1.1,imgmat(A+'etikety/mapa_velka.png'),'+y')
 cyl('mapa_noha',(38.5,-3.5,FZ),(38.5,-3.5,FZ+0.95),0.04,INK)
+plane('mapa_zadna',(38.5,-3.535,FZ+1.55),1.4,1.1,imgmat(A+'etikety/mapa_zadna.png'),'-y')
 # 2 bulbs pallet BUY 2 GET 1
 mb=MB(); mb.box((0,0,0.07),(1.2,0.8,0.14),PAL)
 for i in range(6):
@@ -539,7 +543,7 @@ box('kosacka_tabula',(65,-29.2,FZ+1.9),(3.2,0.05,1.8),YEL,0)
 text('ROBOT MOWER',(65,-29.17,FZ+2.5),0.26,INK,'+y'); text('$1,000',(65.8,-29.17,FZ+2.08),0.24,mat('sedy',L(120,120,120),0.5),'+y'); text('$100',(64.3,-29.17,FZ+2.08),0.4,RED,'+y')
 box('pas90',(65,-29.16,FZ+1.45),(3.0,0.02,0.55),RED,0); text('90% OFF · LAST ONE',(65,-29.14,FZ+1.45),0.3,WHITE,'+y')
 box('odpocet',(65,-29.18,FZ+3.15),(1.8,0.04,0.45),mat('odp',L(15,15,18),0.4),0); text('DEAL ENDS IN 0:42',(65,-29.15,FZ+3.15),0.17,mat('ledr',L(255,60,40),0.4,0,5.0),'+y')
-box('display_model',(65,-27.22,FZ+0.09),(0.7,0.12,0.16),WHITE,0); text('DISPLAY MODEL · LAST BOXED UNIT: AISLE 31 >',(65,-27.155,FZ+0.09),0.026,INK,'+y')
+box('display_model',(65,-27.22,FZ+0.1),(0.8,0.12,0.18),WHITE,0); text('DISPLAY MODEL',(65,-27.155,FZ+0.14),0.06,INK,'+y'); text('LAST BOXED UNIT: AISLE 31 >',(65,-27.155,FZ+0.065),0.04,RED,'+y')
 sp=bpy.data.objects.new('reflektor_kos',bpy.data.lights.new('reflektor_kos','SPOT')); COL[0].objects.link(sp); sp.location=(65,-25,FZ+5.5); sp.rotation_euler=(math.radians(25),0,0); sp.data.energy=3500; sp.data.spot_size=math.radians(22); sp.data.color=(1,0.92,0.8)
 for x,y in((61.5,-25),(68.5,-25),(61.5,-31),(68.5,-31),(57,-14),(73,-14),(57,-20),(73,-20)):
     o=bpy.data.objects.new('stol',None); o.instance_type='COLLECTION'; o.instance_collection=pc; o.location=(x,y,FZ+0.83); COL[0].objects.link(o)
@@ -680,7 +684,7 @@ for i in range(7):
     box('pokl_vaha',(x,-4.75,FZ+0.86),(0.55,0.4,0.04),METAL,0.005)
     box('pokl_zasobnik',(x,-4.25,FZ+0.6),(0.85,0.5,0.06),METAL,0.01)
     box('pokl_kabina',(x+0.95,-5.0,FZ+0.55),(0.8,1.3,1.1),POK,0.03)
-    box('pokl_obr',(x+0.65,-5.0,FZ+1.25),(0.04,0.38,0.28),mat('pscr',L(60,120,200),0.3,0,1.5),0)
+    box('pokl_obr',(x+0.65,-5.0,FZ+1.25),(0.04,0.38,0.28),INK,0.005); plane('pokl_ui',(x+0.627,-5.0,FZ+1.25),0.34,0.25,imgmat(A+'etikety/obrazovka_pokl.png',1.2),'-x')
     box('pokl_terminal',(x-0.25,-5.15,FZ+0.98),(0.1,0.16,0.18),INK,0.01)
     cyl('pokl_stlp',(x-0.42,-7.15,FZ+0.84),(x-0.42,-7.15,FZ+2.3),0.03,METAL)
     box('pokl_cislo',(x-0.42,-7.15,FZ+2.45),(0.34,0.34,0.34),mat('pokl_lampa',L(38,120,120),0.4),0.02)
@@ -690,7 +694,9 @@ for i in range(7):
 for k,(x,y) in enumerate(((-25.4,-5.2),(-22.6,-5.2),(-25.4,-7.4),(-22.6,-7.4))):
     box('sco_telo',(x,y,FZ+0.45),(0.7,0.6,0.9),POK,0.03); box('sco_vaha',(x+0.35,y,FZ+0.92),(0.45,0.55,0.04),METAL,0.005)
     cyl('sco_noha',(x,y,FZ+0.9),(x,y,FZ+1.25),0.03,METAL)
-    box('sco_obr',(x,y-0.02,FZ+1.38),(0.42,0.05,0.3),INK,0.01); box('sco_obr2',(x,y-0.05,FZ+1.38),(0.38,0.005,0.26),mat('sco_scr',L(90,170,220),0.3,0,2.0),0)
+    box('sco_obr',(x,y-0.02,FZ+1.38),(0.42,0.05,0.3),INK,0.01); plane('sco_ui',(x,y-0.047,FZ+1.38),0.38,0.27,imgmat(A+'etikety/obrazovka_sco.png',1.2),'-y')
+for x0,x1 in((-11.5,-0.5),(9.5,20.5)):
+    for k in range(int((x1-x0)//2.7)): place(MOD[('LOW','HOME',k%2)],(x0+1.35+k*2.7,-0.85,FZ),math.pi/2)
 # customer service desk (east of checkouts) and wall graphics on the dead front wall
 box('servis_pult',(5,-5.0,FZ+0.55),(7,1.0,1.1),mat('servis',L(38,120,120),0.45),0.04)
 box('servis_doska',(5,-5.0,FZ+1.12),(7.2,1.2,0.05),mat('servis_doska',L(214,190,150),0.5),0.02)
@@ -769,5 +775,6 @@ for m in bpy.data.materials:
         p=m.node_tree.nodes['Principled BSDF']
         if not p.inputs['Base Color'].is_linked: m.diffuse_color=tuple(p.inputs['Base Color'].default_value)
         else: m.diffuse_color=(0.8,0.78,0.74,1)
+FONT[0].pack()
 bpy.ops.wm.save_as_mainfile(filepath='/mnt/project-files/tanukio-cartoon/assets/hobbymax_velky.blend',relative_remap=True)
 print('SAVED',len(s.objects),stats)
