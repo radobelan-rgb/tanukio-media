@@ -301,7 +301,7 @@ for x in range(27,44,3):
 box('logo_ramp',(35,0.75,FZ+8.3),(26,1.2,3.4),WHITE,0.06)
 lg=text('HOBBY MAX',(35,1.37,FZ+8.05),2.3,mat('logo',L(236,112,28),0.35,0,0.6),'+y'); lg.data.extrude=0.12; lg.data.bevel_depth=0.015
 text('DIY · GARDEN · HOME',(35,1.37,FZ+7.05),0.45,INK,'+y')
-lg2=text('HOBBY MAX',(-6,0.33,FZ+6.6),2.0,WHITE,'+y'); lg2.data.extrude=0.06
+lg2=text('HOBBY MAX',(6,0.33,FZ+6.6),2.0,WHITE,'+y'); lg2.data.extrude=0.06
 for x in range(-44,20,6): box('okno_pas',(x,0.28,FZ+3.6),(4.6,0.04,1.1),mat('okno_tmave',L(44,58,74),0.08,0.4),0); box('okno_ram',(x,0.24,FZ+3.6),(4.8,0.03,1.3),DARK,0)
 TEAL=mat('pas',L(38,120,120),0.6)
 for c,d in(((0,-89.8,FZ+6.8),(100,0.05,1.0)),((-49.8,-45,FZ+6.8),(0.05,90,1.0)),((-11,-0.2,FZ+6.8),(78,0.05,1.0))): box('pas_stena',c,d,TEAL,0)
@@ -507,7 +507,10 @@ for x in range(50,81,5): box('z_rebro',(x,-32.5,FZ+GH-0.1),(0.12,55,0.2),ZK,0)
 for x in range(50,81,5):
     for y in range(-5,-61,5): box('z_stlp',(x,y,FZ+GH/2),(0.12,0.12,GH),ZK,0)
 for y in range(-5,-61,5): box('z_vaznik',(65,y,FZ+GH-0.2),(30,0.15,0.3),mat('zkov',L(60,90,70),0.4,0.5),0)
-box('z_vonku',(95,-32.5,4),(0.1,70,20),mat('obloha',L(200,225,245),0.5,0,2.5),0)
+for z in(2.2,4.4): box('z_pricka',(65,GY0+0.12,FZ+z),(30,0.1,0.1),ZK,0)
+box('z_tabula',(65,GY0+0.25,FZ+GH+0.75),(22,0.2,1.5),mat('zelena_t',L(60,130,70),0.5),0.03)
+text('GARDEN CENTER',(65,GY0+0.37,FZ+GH+0.75),1.0,WHITE,'+y')
+pass  # sky backdrop removed (world gradient now)
 sun=bpy.data.objects.new('slnko',bpy.data.lights.new('slnko','SUN')); COL[0].objects.link(sun); sun.rotation_euler=(math.radians(50),math.radians(15),math.radians(200)); sun.data.energy=3.5; sun.data.color=(1,0.85,0.65)
 POT=mat('kvetinac',L(180,90,60),0.7); LEAF=[mat('list',L(*c),0.6) for c in((60,130,60),(80,150,70),(40,110,60),(120,160,70))]
 FLOW=[mat('kvet',L(*c),0.5) for c in((220,60,90),(250,200,60),(240,240,240),(150,90,200))]
@@ -528,7 +531,7 @@ pc=asset_coll('ASSET_stol_rastliny'); mb.obj('stol_rastliny',pc)
 for k,x in enumerate((54,58.5,72,76.5)):
     for j in range(8):
         o=bpy.data.objects.new('stol',None); o.instance_type='COLLECTION'; o.instance_collection=pc; o.location=(x,-37-j*2.8,FZ+0.83); o.rotation_euler[2]=math.pi/2; COL[0].objects.link(o)
-    hang(x+2.25 if k%2==0 else x-2.25,-35,1.6,0.8,4.2,[(f'AISLE {30+k}',0.24,WHITE)],bg=GREEN)
+    hang(x+2.25 if k%2==0 else x-2.25,-35 if k%2==0 else -39,1.6,0.8,4.2,[(f'AISLE {30+k}',0.24,WHITE)],bg=GREEN)
 hang(65,-8,8,1.3,4.8,[('GARDEN',0.8,WHITE)],bg=GREEN,face='+y')
 # mower podium
 # hero robot mower: low wide plinth, big stylized model (rounded shell, skirt, bumper, LED strip, display)
@@ -576,14 +579,23 @@ for i in range(10):
 setcol('DOPLNKY')
 CARTM=mat('vozik',L(180,186,192),0.3,0.9); CARTO=mat('vozik_ruc',L(236,112,28),0.5)
 def cart_asset():
-    mb=MB()
-    for x in(-0.28,0.28):
-        for y in(-0.42,0.42): mb.box((x,y,0.45),(0.025,0.025,0.8),CARTM); mb.cyl((x,y,0.06),0.06,0.04,INK,10)
-    mb.box((0,0,0.55),(0.6,0.9,0.02),CARTM)
-    for z in(0.6,0.75,0.9):
-        mb.box((0.3,0,z),(0.015,0.9,0.015),CARTM); mb.box((-0.3,0,z),(0.015,0.9,0.015),CARTM); mb.box((0,0.45,z),(0.6,0.015,0.015),CARTM); mb.box((0,-0.45,z),(0.6,0.015,0.015),CARTM)
-    for x in [i*0.06-0.27 for i in range(10)]: mb.box((x,0,0.73),(0.008,0.9,0.36),CARTM)
-    mb.box((0,0.5,1.0),(0.55,0.04,0.04),CARTO)
+    mb=MB(); W0,W1,L0,L1,Z0,Z1=0.46,0.56,0.78,0.92,0.45,0.95
+    for z,w,l in((Z0,W0,L0),(Z0+0.17,W0+0.033,L0+0.047),(Z0+0.33,W0+0.067,L0+0.093),(Z1,W1,L1)):
+        mb.box((w/2,0,z),(0.016,l,0.016),CARTM); mb.box((-w/2,0,z),(0.016,l,0.016),CARTM); mb.box((0,l/2,z),(w,0.016,0.016),CARTM); mb.box((0,-l/2,z),(w,0.016,0.016),CARTM)
+    for i in range(9):
+        t=i/8
+        for sx in(-1,1): mb.box((sx*(W0+W1)/4,-L1/2+0.05+t*(L1-0.1),(Z0+Z1)/2),(0.008,0.008,Z1-Z0),CARTM)
+    for i in range(7):
+        t=i/6; mb.box((-W1/2+0.04+t*(W1-0.08),L1/2,(Z0+Z1)/2),(0.008,0.008,Z1-Z0),CARTM); mb.box((-W1/2+0.04+t*(W1-0.08),-L1/2,(Z0+Z1)/2),(0.008,0.008,Z1-Z0),CARTM)
+    mb.box((0,0,Z0-0.005),(W0,L0,0.01),CARTM)
+    for sx in(-1,1):
+        mb.box((sx*0.2,0,0.14),(0.025,0.95,0.025),CARTM)                       # base rails
+        mb.box((sx*0.2,0.38,0.3),(0.025,0.025,0.34),CARTM); mb.box((sx*0.2,-0.4,0.3),(0.025,0.025,0.34),CARTM)
+        mb.box((sx*0.25,-0.53,1.0),(0.022,0.08,0.12),CARTM)                     # handle posts
+        for y in(-0.42,0.42): mb.cyl((sx*0.2,y,0.06),0.055,0.035,INK,12); mb.box((sx*0.2,y,0.11),(0.03,0.05,0.05),CARTM)
+    mb.box((0,0,0.16),(0.42,0.7,0.012),CARTM)                                    # bottom tray
+    mb.cylx((0,-0.57,1.05),0.024,0.56,CARTO,12)                                  # orange grip
+    mb.box((0,-0.43,0.98),(0.4,0.02,0.1),CARTO)                                  # child seat flap
     c=asset_coll('ASSET_vozik'); mb.obj('vozik',c); return c
 def ladder_asset():
     mb=MB()
@@ -610,7 +622,7 @@ def promo(x,y,price,rz=0):
     e=bpy.data.objects.new('promo',None); COL[0].objects.link(e); e.location=(x,y,FZ); e.rotation_euler[2]=rz
     b=box('promo_tab',(x,y,FZ+1.55),(1.1,0.04,0.8),YEL,0); b.parent=None
     box('promo_noha',(x,y,FZ+0.6),(0.04,0.04,1.2),INK,0)
-    text(price,(x,y-0.03,FZ+1.5),0.32,RED,'+y'); text('MEGA SALE',(x,y-0.03,FZ+1.82),0.12,INK,'+y'); text(price,(x,y+0.03,FZ+1.5),0.32,RED,'-y')
+    for f,o in(('+y',0.025),('-y',-0.025)): text(price,(x,y+o,FZ+1.5),0.32,RED,f); text('MEGA SALE',(x,y+o,FZ+1.82),0.12,INK,f)
 for x,p in((22,'$9.97'),(-6,'$24.99'),(-20,'$4.49'),(-36,'$12.97')): promo(x,-13.3,p)
 for x,p in((-30,'$59'),(5,'$7.99'),(30,'$19.97')): promo(x,-49.2,p)
 # ---------------- exterior: parking, cars, lamps, outdoor pallets ----------------
@@ -624,7 +636,7 @@ for x in list(range(-46,20,8))+[52,58]:
     box('kvetinac',(x,5.6,FZ+0.35),(1.4,1.4,0.6),mat('beton',L(150,148,144),0.8),0.03)
     cyl('kmen',(x,5.6,FZ+0.6),(x,5.6,FZ+2.6),0.09,TRK,10)
     for k in range(3):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=random.uniform(0.8,1.15),location=(x+random.uniform(-0.4,0.4),5.6+random.uniform(-0.4,0.4),FZ+2.9+k*0.5)); o=bpy.context.object; o.data.materials.append(random.choice(LEAF)); bpy.ops.object.shade_smooth()
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4,radius=random.uniform(0.8,1.15),location=(x+random.uniform(-0.4,0.4),5.6+random.uniform(-0.4,0.4),FZ+2.9+k*0.5)); o=bpy.context.object; o.data.materials.append(random.choice(LEAF)); bpy.ops.object.shade_smooth()
         for c in list(o.users_collection): c.objects.unlink(o)
         COL[0].objects.link(o)
 for r in range(3):
@@ -673,11 +685,12 @@ for i in range(14):
     h=random.uniform(0.5,1.2); box('vonk_tovar',(x,2.2,FZ+0.14+h/2),(1.15,0.95,h),random.choice([mat('dlazdice',L(170,160,150),0.8),mat('tehla',L(170,90,60),0.8),mat('vrece2',L(220,220,214),0.8)]),0.02)
 # ---------------- checkouts ----------------
 setcol('POKLADNE')
-POK=mat('pok',L(232,228,218),0.4); BELT=mat('pas_pokl',L(28,28,30),0.7); NUMM=mat('cislo_pokl',L(255,250,240),0.3,0,3.0)
+POK=mat('pok',L(120,126,134),0.35,0.3); POKF=mat('pok_front',L(38,120,120),0.45); BELT=mat('pas_pokl',L(28,28,30),0.7); NUMM=mat('cislo_pokl',L(255,250,240),0.3,0,3.0)
 for i in range(7):
     x=-42+i*3.2
     if abs(x-(-24))<2.5: continue   # self checkout zone around the monitor
-    box('pokl_pult',(x,-5.6,FZ+0.42),(0.9,3.0,0.84),POK,0.03)
+    box('pokl_pult',(x,-5.6,FZ+0.42),(0.9,3.0,0.84),POK,0.03); box('pokl_bok',(x-0.452,-5.6,FZ+0.42),(0.01,2.9,0.6),POKF,0)
+    box('pokl_pruh',(x-0.457,-5.6,FZ+0.62),(0.01,2.9,0.06),mat('pruh_or',L(236,112,28),0.4),0)
     box('pokl_pas',(x,-6.1,FZ+0.855),(0.62,1.9,0.02),BELT,0.005)
     box('pokl_kraj',(x,-6.1,FZ+0.87),(0.04,1.9,0.06),METAL,0.005) if False else None
     for dx in(-0.33,0.33): box('pokl_lista',(x+dx,-6.1,FZ+0.89),(0.03,1.9,0.06),METAL,0.005)
@@ -692,7 +705,7 @@ for i in range(7):
     for k in range(3): box('pokl_impulz',(x-0.6,-6.6+k*0.35,FZ+0.3+k*0.0),(0.25,0.3,0.6),matc(random.choice([(210,58,48),(246,192,58),(60,110,170)])),0.02)
 # self-checkout kiosks around the store monitor (scene 9.2)
 for k,(x,y) in enumerate(((-25.4,-5.2),(-22.6,-5.2),(-25.4,-7.4),(-22.6,-7.4))):
-    box('sco_telo',(x,y,FZ+0.45),(0.7,0.6,0.9),POK,0.03); box('sco_vaha',(x+0.35,y,FZ+0.92),(0.45,0.55,0.04),METAL,0.005)
+    box('sco_telo',(x,y,FZ+0.45),(0.7,0.6,0.9),POK,0.03); box('sco_pruh',(x,y-0.302,FZ+0.7),(0.7,0.01,0.08),mat('pruh_or',L(236,112,28),0.4),0); box('sco_vaha',(x+0.35,y,FZ+0.92),(0.45,0.55,0.04),METAL,0.005)
     cyl('sco_noha',(x,y,FZ+0.9),(x,y,FZ+1.25),0.03,METAL)
     box('sco_obr',(x,y-0.02,FZ+1.38),(0.42,0.05,0.3),INK,0.01); plane('sco_ui',(x,y-0.047,FZ+1.38),0.38,0.27,imgmat(A+'etikety/obrazovka_sco.png',1.2),'-y')
 for x0,x1 in((-11.5,-0.5),(9.5,20.5)):
@@ -713,7 +726,8 @@ for i in range(10):
     box('stena_paleta',(x,-1.2,FZ+0.07),(1.2,0.8,0.14),PAL,0.005); h=random.uniform(0.8,1.5)
     box('stena_tovar',(x,-1.2,FZ+0.14+h/2),(1.15,0.75,h),matc(random.choice([(210,58,48),(60,130,70),(246,192,58),(60,110,170)])),0.02)
 box('monitor',(-24,-6.2,FZ+3.2),(0.9,0.08,0.55),mat('mon',L(20,20,22),0.3),0.01)
-box('monitor_obr',(-24,-6.25,FZ+3.2),(0.82,0.01,0.47),mat('monscr',L(160,170,160),0.4,0,1.2),0)
+plane('monitor_obr',(-24,-6.245,FZ+3.2),0.82,0.47,imgmat(A+'etikety/cctv.png',1.0),'-y')
+cyl('monitor_drzak',(-24,-6.15,FZ+3.45),(-24,-6.15,CZ),0.03,INK); box('monitor_kĺb',(-24,-6.15,FZ+3.5),(0.12,0.12,0.1),INK,0.01)
 hang(-24,-6.5,6,0.8,5.0,[('SELF CHECKOUT',0.4,WHITE)],bg=SIGN)
 # ---------------- world, render ----------------
 assets.hide_render=True
