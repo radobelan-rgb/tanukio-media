@@ -627,7 +627,8 @@ for x,p in((22,'$9.97'),(-6,'$24.99'),(-20,'$4.49'),(-36,'$12.97')): promo(x,-13
 for x,p in((-30,'$59'),(5,'$7.99'),(30,'$19.97')): promo(x,-49.2,p)
 # ---------------- exterior: parking, cars, lamps, outdoor pallets ----------------
 setcol('EXTERIER')
-ASPH=mat('asfalt',L(70,72,76),0.85)
+ASPH=mat('asfalt',L(70,72,76),0.85); _n=ASPH.node_tree; _ns=_n.nodes.new('ShaderNodeTexNoise'); _ns.inputs['Scale'].default_value=0.15; _r=_n.nodes.new('ShaderNodeValToRGB')
+_r.color_ramp.elements[0].color=L(58,60,64)+(1,); _r.color_ramp.elements[1].color=L(92,94,98)+(1,); _n.links.new(_ns.outputs['Fac'],_r.inputs[0]); _n.links.new(_r.outputs[0],_n.nodes['Principled BSDF'].inputs['Base Color'])
 box('asfalt',(30,40,FZ-0.03),(160,80,0.04),ASPH,0)
 box('chodnik',(30,3.5,FZ+0.06),(100,7,0.14),mat('chodnik',L(178,174,166),0.8),0)
 box('obrubnik',(30,7.05,FZ+0.07),(100,0.2,0.18),mat('obrubnik',L(205,202,196),0.7),0.01)
@@ -687,7 +688,9 @@ box('stojisko_strecha',(12,30,FZ+2.3),(8,2.4,0.1),DARK,0)
 for x in(8.2,15.8): box('stojisko_stlp',(x,30,FZ+1.15),(0.08,0.08,2.3),DARK,0)
 for i in range(14): inst(CART,(8.8+i*0.45,30,FZ),math.pi/2)
 for i in range(6):
-    cyl('lampa_park',(1+i*12,21,FZ),(1+i*12,21,FZ+8),0.1,DARK,10); box('lampa_hlava',(1+i*12,21,FZ+8),(0.5,1.2,0.15),DARK,0)
+    lx=-5+i*12
+    if lx==7: continue
+    cyl('lampa_park',(lx,21,FZ),(lx,21,FZ+8),0.1,DARK,10); box('lampa_hlava',(lx,21,FZ+8),(0.5,1.2,0.15),DARK,0)
 for i in range(14):
     x=-44+i*3.2; box('vonk_paleta',(x,2.2,FZ+0.07),(1.2,1.0,0.14),PAL,0.005)
     h=random.uniform(0.5,1.2); box('vonk_tovar',(x,2.2,FZ+0.14+h/2),(1.15,0.95,h),random.choice([mat('dlazdice',L(170,160,150),0.8),mat('tehla',L(170,90,60),0.8),mat('vrece2',L(220,220,214),0.8)]),0.02)
@@ -725,7 +728,7 @@ for x0,x1 in((-11.5,-0.5),(9.5,20.5)):
 POST=[((236,112,28),'WEEKLY DEALS','NEW EVERY MONDAY'),((38,120,120),'RENT A VAN','FROM $19 / HOUR'),((60,110,170),'GIFT CARDS','THE PERFECT DIY GIFT'),((210,58,48),'JOIN PROCLUB','MEMBERS SAVE MORE*'),((80,150,90),'KEY CUTTING','WHILE YOU WAIT')]
 for k,(c,t1,t2) in enumerate(POST):
     x=-41+k*5.8
-    box('plagat',(x,-0.2,FZ+2.6),(3.2,0.03,1.7),matc(c,0.6),0); text(t1,(x,-0.225,FZ+2.85),0.36,WHITE,'-y'); text(t2,(x,-0.225,FZ+2.35),0.17,WHITE,'-y')
+    box('plagat',(x,-0.2,FZ+3.5),(3.2,0.03,1.5),matc(c,0.6),0); text(t1,(x,-0.225,FZ+3.7),0.36,WHITE,'-y'); text(t2,(x,-0.225,FZ+3.25),0.17,WHITE,'-y')
 for k in range(4): box('skrinka',(-46.5+k*0.62,-0.55,FZ+0.95),(0.6,0.7,1.9),mat('skrinky',L(150,156,164),0.4,0.5),0.01)
 for k in range(4):
     for j in range(3): box('skrinka_dvere',(-46.5+k*0.62,-0.91,FZ+0.35+j*0.62),(0.5,0.01,0.55),mat('skrinky_d',L(120,126,134),0.4,0.5),0.005)
@@ -733,8 +736,19 @@ box('automat',(-14.2,-0.6,FZ+0.95),(1.0,0.8,1.9),mat('automat',L(210,40,36),0.4)
 box('lavicka',(-17,-0.7,FZ+0.42),(2.0,0.45,0.06),mat('lavica',L(160,118,78),0.6),0.01)
 for x in(-17.8,-16.2): box('lavicka_noha',(x,-0.7,FZ+0.2),(0.06,0.4,0.4),INK,0)
 for i in range(8): inst(CART,(-11.0+0.0,-1.6-i*0.0,FZ),0) if False else None
-for i in range(8): inst(CART,(-19.6,-1.0-i*0.27,FZ),math.pi)
+for i in range(8): inst(CART,(-12.8,-1.0-i*0.27,FZ),math.pi)
 for k in range(5): place(MOD[('LOW','ELECTRICAL',k%2)],(-30.5+k*2.7,-0.85,FZ),math.pi/2)
+text('WELCOME TO HOBBY MAX  ·  OPEN DAILY 7-22',(8,-0.25,FZ+6.8),0.42,WHITE,'-y')
+box('rohoz',(35,-2.2,FZ+0.006),(6.4,3.2,0.012),mat('rohoz',L(52,54,58),0.95),0.003)
+for k in range(5):
+    x=27.2+k*1.3; box('kvet_paleta',(x,-5.5,FZ+0.07),(1.2,0.8,0.14),PAL,0.005)
+    for a in range(4):
+        for b in range(3):
+            px,py=x-0.45+a*0.3,-5.8+b*0.3; cyl('kvet_kv',(px,py,FZ+0.14),(px,py,FZ+0.32),0.1,mat('kvetinac_t',L(190,100,60),0.7))
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=0.13,location=(px,py,FZ+0.42)); o=bpy.context.object; o.data.materials.append(random.choice([mat('kvet_r',L(220,60,90),0.6),mat('kvet_y',L(246,200,60),0.6),mat('kvet_w',L(240,236,228),0.6),mat('kvet_p',L(150,90,190),0.6)])); bpy.ops.object.shade_smooth()
+            for cc in list(o.users_collection): cc.objects.unlink(o)
+            COL[0].objects.link(o)
+promo(29.8,-6.6,'$3.99')
 # customer service desk (east of checkouts) and wall graphics on the dead front wall
 box('servis_pult',(5,-5.0,FZ+0.55),(7,1.0,1.1),mat('servis',L(38,120,120),0.45),0.04)
 box('servis_doska',(5,-5.0,FZ+1.12),(7.2,1.2,0.05),mat('servis_doska',L(214,190,150),0.5),0.02)
