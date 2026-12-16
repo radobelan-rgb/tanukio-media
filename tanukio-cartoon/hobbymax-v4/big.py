@@ -301,7 +301,7 @@ for x in range(27,44,3):
 box('logo_ramp',(35,0.75,FZ+8.3),(26,1.2,3.4),WHITE,0.06)
 lg=text('HOBBY MAX',(35,1.37,FZ+8.05),2.3,mat('logo',L(236,112,28),0.35,0,0.6),'+y'); lg.data.extrude=0.12; lg.data.bevel_depth=0.015
 text('DIY · GARDEN · HOME',(35,1.37,FZ+7.05),0.45,INK,'+y')
-lg2=text('HOBBY MAX',(6,0.33,FZ+6.6),2.0,WHITE,'+y'); lg2.data.extrude=0.06
+lg2=text('HOBBY MAX',(5,0.33,FZ+6.6),1.7,WHITE,'+y'); lg2.data.extrude=0.06
 for x in range(-44,20,6): box('okno_pas',(x,0.28,FZ+3.6),(4.6,0.04,1.1),mat('okno_tmave',L(44,58,74),0.08,0.4),0); box('okno_ram',(x,0.24,FZ+3.6),(4.8,0.03,1.3),DARK,0)
 TEAL=mat('pas',L(38,120,120),0.6)
 for c,d in(((0,-89.8,FZ+6.8),(100,0.05,1.0)),((-49.8,-45,FZ+6.8),(0.05,90,1.0)),((-11,-0.2,FZ+6.8),(78,0.05,1.0))): box('pas_stena',c,d,TEAL,0)
@@ -591,10 +591,10 @@ def cart_asset():
     for sx in(-1,1):
         mb.box((sx*0.2,0,0.14),(0.025,0.95,0.025),CARTM)                       # base rails
         mb.box((sx*0.2,0.38,0.3),(0.025,0.025,0.34),CARTM); mb.box((sx*0.2,-0.4,0.3),(0.025,0.025,0.34),CARTM)
-        mb.box((sx*0.25,-0.53,1.0),(0.022,0.08,0.12),CARTM)                     # handle posts
+        mb.box((sx*0.26,-0.475,0.99),(0.022,0.022,0.2),CARTM); mb.box((sx*0.26,-0.51,1.08),(0.022,0.08,0.022),CARTM)  # handle posts
         for y in(-0.42,0.42): mb.cyl((sx*0.2,y,0.06),0.055,0.035,INK,12); mb.box((sx*0.2,y,0.11),(0.03,0.05,0.05),CARTM)
     mb.box((0,0,0.16),(0.42,0.7,0.012),CARTM)                                    # bottom tray
-    mb.cylx((0,-0.57,1.05),0.024,0.56,CARTO,12)                                  # orange grip
+    mb.cylx((0,-0.55,1.08),0.024,0.58,CARTO,12)                                  # orange grip
     mb.box((0,-0.43,0.98),(0.4,0.02,0.1),CARTO)                                  # child seat flap
     c=asset_coll('ASSET_vozik'); mb.obj('vozik',c); return c
 def ladder_asset():
@@ -646,7 +646,15 @@ for r in range(3):
     for i in range(24): box('ciara',(-10+i*3.0,14+r*14,FZ-0.008),(0.12,5,0.004),WHITE,0)
 CARC=[(200,40,40),(40,80,160),(230,230,230),(40,40,44),(150,150,156),(60,120,80),(240,200,60)]
 cars=[]
+def cr(pts,n=4):
+    P=[pts[-1]]+pts+[pts[0],pts[1]]; out=[]
+    for i in range(1,len(pts)+1):
+        p0,p1,p2,p3=P[i-1],P[i],P[i+1],P[i+2]
+        for k in range(n):
+            t=k/n; out.append(tuple(0.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t*t+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t**3) for j in range(2)))
+    return out
 def prof(mb,pts,w,m):
+    pts=cr(pts)
     vs=[mb.bm.verts.new((-w/2,y,z)) for y,z in pts]; f=mb.bm.faces.new(vs); f.material_index=mb.mi(m)
     r=bmesh.ops.extrude_face_region(mb.bm,geom=[f]); nv=[e for e in r['geom'] if isinstance(e,bmesh.types.BMVert)]
     bmesh.ops.translate(mb.bm,verts=nv,vec=(w,0,0))
@@ -666,7 +674,7 @@ for v,c in enumerate(CARC):
     for x in(-sh['w']/2+0.12,sh['w']/2-0.12):
         for y in(yf-0.75,yb+0.72): mb.cylx((x,y,0.33),0.33,0.24,INK,20); mb.cylx((x*1.02,y,0.33),0.2,0.25,METAL,16)
     cc=asset_coll(f'ASSET_auto_{v}'); co=mb.obj(f'auto_{v}',cc)
-    bv=co.modifiers.new('bevel','BEVEL'); bv.width=0.07; bv.segments=4; bv.limit_method='ANGLE'; bv.angle_limit=math.radians(25)
+    bv=co.modifiers.new('bevel','BEVEL'); bv.width=0.12; bv.segments=5; bv.limit_method='ANGLE'; bv.angle_limit=math.radians(50)
     co.data.shade_smooth() if hasattr(co.data,'shade_smooth') else None
     bv.harden_normals=True
     cars.append(cc)
@@ -679,7 +687,7 @@ box('stojisko_strecha',(12,30,FZ+2.3),(8,2.4,0.1),DARK,0)
 for x in(8.2,15.8): box('stojisko_stlp',(x,30,FZ+1.15),(0.08,0.08,2.3),DARK,0)
 for i in range(14): inst(CART,(8.8+i*0.45,30,FZ),math.pi/2)
 for i in range(6):
-    cyl('lampa_park',(-5+i*12,21,FZ),(-5+i*12,21,FZ+8),0.1,DARK,10); box('lampa_hlava',(-5+i*12,21,FZ+8),(0.5,1.2,0.15),DARK,0)
+    cyl('lampa_park',(1+i*12,21,FZ),(1+i*12,21,FZ+8),0.1,DARK,10); box('lampa_hlava',(1+i*12,21,FZ+8),(0.5,1.2,0.15),DARK,0)
 for i in range(14):
     x=-44+i*3.2; box('vonk_paleta',(x,2.2,FZ+0.07),(1.2,1.0,0.14),PAL,0.005)
     h=random.uniform(0.5,1.2); box('vonk_tovar',(x,2.2,FZ+0.14+h/2),(1.15,0.95,h),random.choice([mat('dlazdice',L(170,160,150),0.8),mat('tehla',L(170,90,60),0.8),mat('vrece2',L(220,220,214),0.8)]),0.02)
@@ -707,9 +715,26 @@ for i in range(7):
 for k,(x,y) in enumerate(((-25.4,-5.2),(-22.6,-5.2),(-25.4,-7.4),(-22.6,-7.4))):
     box('sco_telo',(x,y,FZ+0.45),(0.7,0.6,0.9),POK,0.03); box('sco_pruh',(x,y-0.302,FZ+0.7),(0.7,0.01,0.08),mat('pruh_or',L(236,112,28),0.4),0); box('sco_vaha',(x+0.35,y,FZ+0.92),(0.45,0.55,0.04),METAL,0.005)
     cyl('sco_noha',(x,y,FZ+0.9),(x,y,FZ+1.25),0.03,METAL)
+    box('sco_skener',(x-0.12,y,FZ+0.905),(0.3,0.3,0.01),mat('skener',L(30,40,30),0.1,0.2),0); box('sco_skener_lux',(x-0.12,y,FZ+0.912),(0.2,0.02,0.002),mat('skener_l',L(255,40,30),0.3,0,6.0),0)
+    box('sco_terminal',(x-0.28,y-0.22,FZ+0.98),(0.09,0.14,0.16),INK,0.01)
+    for dx in(0.58,0.95): cyl('sco_tasky',(x+dx,y-0.25,FZ+0.92),(x+dx,y-0.25,FZ+1.3),0.012,METAL)
+    box('sco_odklad',(x+0.77,y,FZ+0.9),(0.45,0.55,0.03),METAL,0.005); box('sco_odklad_noha',(x+0.77,y,FZ+0.45),(0.4,0.5,0.9),POK,0.02)
     box('sco_obr',(x,y-0.02,FZ+1.38),(0.42,0.05,0.3),INK,0.01); plane('sco_ui',(x,y-0.047,FZ+1.38),0.38,0.27,imgmat(A+'etikety/obrazovka_sco.png',1.2),'-y')
 for x0,x1 in((-11.5,-0.5),(9.5,20.5)):
     for k in range(int((x1-x0)//2.7)): place(MOD[('LOW','HOME',k%2)],(x0+1.35+k*2.7,-0.85,FZ),math.pi/2)
+POST=[((236,112,28),'WEEKLY DEALS','NEW EVERY MONDAY'),((38,120,120),'RENT A VAN','FROM $19 / HOUR'),((60,110,170),'GIFT CARDS','THE PERFECT DIY GIFT'),((210,58,48),'JOIN PROCLUB','MEMBERS SAVE MORE*'),((80,150,90),'KEY CUTTING','WHILE YOU WAIT')]
+for k,(c,t1,t2) in enumerate(POST):
+    x=-41+k*5.8
+    box('plagat',(x,-0.2,FZ+2.6),(3.2,0.03,1.7),matc(c,0.6),0); text(t1,(x,-0.225,FZ+2.85),0.36,WHITE,'-y'); text(t2,(x,-0.225,FZ+2.35),0.17,WHITE,'-y')
+for k in range(4): box('skrinka',(-46.5+k*0.62,-0.55,FZ+0.95),(0.6,0.7,1.9),mat('skrinky',L(150,156,164),0.4,0.5),0.01)
+for k in range(4):
+    for j in range(3): box('skrinka_dvere',(-46.5+k*0.62,-0.91,FZ+0.35+j*0.62),(0.5,0.01,0.55),mat('skrinky_d',L(120,126,134),0.4,0.5),0.005)
+box('automat',(-14.2,-0.6,FZ+0.95),(1.0,0.8,1.9),mat('automat',L(210,40,36),0.4),0.03); box('automat_okno',(-14.35,-1.01,FZ+1.15),(0.6,0.01,1.2),mat('automat_sklo',L(240,240,230),0.2,0,1.5),0)
+box('lavicka',(-17,-0.7,FZ+0.42),(2.0,0.45,0.06),mat('lavica',L(160,118,78),0.6),0.01)
+for x in(-17.8,-16.2): box('lavicka_noha',(x,-0.7,FZ+0.2),(0.06,0.4,0.4),INK,0)
+for i in range(8): inst(CART,(-11.0+0.0,-1.6-i*0.0,FZ),0) if False else None
+for i in range(8): inst(CART,(-19.6,-1.0-i*0.27,FZ),math.pi)
+for k in range(5): place(MOD[('LOW','ELECTRICAL',k%2)],(-30.5+k*2.7,-0.85,FZ),math.pi/2)
 # customer service desk (east of checkouts) and wall graphics on the dead front wall
 box('servis_pult',(5,-5.0,FZ+0.55),(7,1.0,1.1),mat('servis',L(38,120,120),0.45),0.04)
 box('servis_doska',(5,-5.0,FZ+1.12),(7.2,1.2,0.05),mat('servis_doska',L(214,190,150),0.5),0.02)
@@ -763,7 +788,7 @@ cam('CAM_7.1_ulicka14_zozadu',(43.6,-28,EYE),(43.6,-14,EYE-0.6),20)
 cam('CAM_7.1_skratka_13',(44.5,-28.8,EYE),(39.5,-18,EYE-0.4),20)
 cam('CAM_8.4_kosacka',(65,-24.2,EYE),(65,-28.6,FZ+1.3),20)
 cam('CAM_8.4b_kosacka_detail',(65.4,-26.7,FZ+1.25),(65,-28.05,FZ+0.3),35)
-cam('CAM_9.2_pokladne',(-22,-11,EYE),(-24,-4,FZ+1.6),22)
+cam('CAM_9.2_pokladne',(-21.5,-11.5,EYE),(-24,-4,FZ+1.9),20)
 cam('CAM_pokladne_celok',(-11,-11.2,EYE),(-30,-4,FZ+1.6),18)
 cam('CAM_prehlad_hala',(-47,-4,5.2),(15,-40,0.0),14)
 t=bpy.data.objects.new('CAM_podorys_zhora',bpy.data.cameras.new('CAM_podorys_zhora')); COL[0].objects.link(t)
