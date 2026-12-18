@@ -112,11 +112,11 @@
     ctx.drawImage(mascot, mx, my, mw, mh); ctx.restore();
     if (a < 0) return;
     const p = ease.outBack(clamp(a / 0.3), 2);
-    const bx = 70, by = PANEL.B + PH - 108, bw = 610, bh = 92;
-    ctx.save(); ctx.translate(bx + bw, by + 40); ctx.scale(p, p); ctx.translate(-(bx + bw), -(by + 40));
+    const bx = 70, by = PANEL.B + 30, bw = 610, bh = 92;
+    ctx.save(); ctx.translate(bx + bw, by + bh); ctx.scale(p, p); ctx.translate(-(bx + bw), -(by + bh));
     ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30;
     rr(ctx, bx, by, bw, bh, 40); ctx.fillStyle = '#1f5a3d'; ctx.fill(); ctx.shadowBlur = 0;
-    ctx.beginPath(); ctx.moveTo(bx + bw - 6, by + 22); ctx.lineTo(bx + bw + 60, by + 30); ctx.lineTo(bx + bw - 6, by + 62); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx + bw - 90, by + bh - 4); ctx.lineTo(bx + bw + 40, by + bh + 70); ctx.lineTo(bx + bw - 30, by + bh - 4); ctx.fill();
     txt(ctx, 'Still my favourite human.', bx + bw / 2, by + 62, 45, {});
     ctx.restore();
   }

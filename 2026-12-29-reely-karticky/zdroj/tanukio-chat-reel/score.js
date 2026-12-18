@@ -19,8 +19,8 @@
     b4: 5.0,   // me: And the total?
     b5: 6.0,   // Not telling. People are going to see this.  (punchline)
     share: 8.1, // real app: card -> Share picture -> share sheet
-    scan: 10.7, // (scan shot dropped)
-    end: 10.7,  // end card
+    scan: 10.0, // (scan shot dropped)
+    end: 10.0,  // end card
   };
   // [y0, y1, side] strips from the real exported card (1080x1920)
   const STRIPS = { header: [0, 248], b1: [300, 405, 'r'], b2: [812, 917, 'l'], b3: [940, 1100, 'l'], b4: [1123, 1228, 'r'], b5: [1251, 1411, 'l'] };

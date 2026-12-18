@@ -55,12 +55,13 @@
     for (const k of order) {
       const a = t - ev[k]; if (a < 0) continue;
       const [y0, y1, side] = STRIPS[k]; const h = y1 - y0;
-      const p = ease.outBack(clamp(a / 0.28), 2.2);
+      const p = ease.outBack(clamp(a / 0.28), 2.2) * (k === 'b5' ? 1 + 0.08 * clamp((a - 0.25) / 0.15) : 1);
       const ox = side === 'r' ? 1030 : 50, oy = pos[k] + h;
       ctx.save(); ctx.translate(ox, oy); ctx.scale(p, p); ctx.translate(-ox, -oy);
       ctx.globalAlpha = clamp(a / 0.12);
       ctx.drawImage(card, 0, y0, 1080, h, 0, pos[k], 1080, h);
       ctx.restore();
+      if (k !== 'b5' && t > ev.b5) { ctx.save(); ctx.globalAlpha = 0.55 * clamp((t - ev.b5) / 0.2); ctx.fillStyle = 'rgb(15,21,18)'; ctx.fillRect(0, pos[k] - 2, 1080, h + 4); ctx.restore(); }
     }
     // typing dots before tanuki replies
     for (const k of ['b2', 'b5']) {

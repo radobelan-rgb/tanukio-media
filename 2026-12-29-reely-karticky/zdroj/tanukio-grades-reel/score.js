@@ -21,9 +21,9 @@
     passed: 5.4,      // A: Budget passed + PASSED stamp
     failed: 6.1,      // B: Budget failed + FAILED stamp + shake
     notes: 7.5,
-    bubble: 8.3,
-    app: 9.6,
-    cta: 10.4,
+    bubble: 8.5,
+    app: 9.9,
+    cta: 10.6,
     reset: 12.5,
   };
   // card rows in card px: [y0, y1, gradeX]  (gradeX: where the grade word starts)
@@ -33,7 +33,7 @@
   };
   const REVEAL = {
     A: { cafe: ev.cafe, loyal: ev.row2, budget: ev.passed, note: ev.notes },
-    B: { cafe: ev.cafe, pe: ev.pe, sprint: ev.sprint, budget: ev.failed, note: ev.notes + 0.3 },
+    B: { cafe: ev.cafe, pe: ev.pe, sprint: ev.sprint, budget: ev.failed, note: ev.notes + 0.2 },
   };
   const S = { hook: [0, ev.panels], grades: [ev.panels, ev.app], app: [ev.app, DURATION] };
   const { chords, chordAt } = makeChords(clock, {
