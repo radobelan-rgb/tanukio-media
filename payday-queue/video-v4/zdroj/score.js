@@ -17,15 +17,15 @@
   const { T, BEAT } = clock;
   const dur = (k) => (LINES[k] ? LINES[k].dur : 1.2);
 
-  const START = 2041.1;
+  const START = 2048.1;
   // each beat is a little scene: lines in order (o = the expense, t = the tanuki); the money leaves after line `payAfter`
   const BEATS = [
     { id: 'rent', kind: 'house', amt: 890, payAfter: 0, seq: [['o', 'p20', 'Rent. I never wait.'], ['t', 't21', 'Forty percent of payday. Gone.']] },
     { id: 'car', kind: 'car', amt: 310, payAfter: 0, seq: [['o', 'p21', 'Car payment. Three more years.']] },
     { id: 'umbrella', kind: 'umbrella', amt: 96, payAfter: 0, seq: [['o', 'p22', 'Insurance. Just in case.'], ['t', 't22', '€406 a month. To sit in traffic.']] },
-    { id: 'bag', kind: 'bag', amt: 268, payAfter: 0, seq: [['o', 'p23', '€268.'], ['t', 't23', 'You went in for bread.'], ['o', 'p24', 'You came out with feelings.']] },
+    { id: 'bag', kind: 'bag', amt: 268, payAfter: 0, seq: [['o', 'p23', '€268.'], ['t', 't23', 'You went in for bread.']] },
     { id: 'tv', kind: 'tv', amt: 14.99, payAfter: 2, seq: [['o', 'p27', 'Still here!'], ['t', 't25', 'You watched one show. In March.'], ['o', 'p28', 'I never forget a card.']] },
-    { id: 'swarm', kind: 'swarm', amt: 405, swarm: true, payAfter: 2, seq: [['j', ['p30a', 'p30b', 'p30c'], ['Just a coffee!', 'Just a snack!', 'Just delivery!']], ['t', 't27', 'Twenty-two of you. No receipts.'], ['o', 'p31', 'We’re small! Nobody counts us!'], ['t', 't28', '€405. More than the car.']] },
+    { id: 'swarm', kind: 'swarm', amt: 412, swarm: true, payAfter: 2, seq: [['j', ['p30a', 'p30b', 'p30c'], ['Just a coffee!', 'Just a snack!', 'Just delivery!']], ['t', 't27', 'Twenty-two of you. No receipts.'], ['o', 'p31', 'We’re small! Nobody counts us!'], ['t', 't28b', '€412. More than the car.']] },
     { id: 'fee', kind: 'fee', amt: 5, payAfter: 1, seq: [['o', 'p32', 'Account fee. For keeping your money.'], ['t', 't29', 'There’s €57 left.']] },
     { id: 'low', kind: 'low', amt: 15, payAfter: 2, slip: true, seq: [['o', 'p33', 'Low balance? That’s €15.'], ['t', 't08', 'Not you.'], ['o', 'p34', 'I’m automatic. Being broke costs extra.']] },
   ];
@@ -62,8 +62,10 @@
     const tl = b.lines.find((l) => l.who === 't'); if (tl) { b.tan0 = tl.at; b.tan1 = tl.end; }
     b.end = cur;
     b.before = bal; bal = +(bal - b.amt).toFixed(2); b.after = bal;
-    b.shift = Math.max(b.payEnd, cur - GAPL) - 0.1;
-    cur = Math.max(cur, b.payEnd) + 0.1;
+    const lastObj = b.lines[b.lines.length - 1];
+    b.go = b.swarm ? b.pay : Math.max(b.pay, lastObj.end + 0.05); b.goEnd = b.go + 0.4; // the expense leaves only after its last word
+    b.shift = Math.max(b.goEnd, cur - GAPL) - 0.1;
+    cur = Math.max(cur, b.payEnd, b.goEnd - 0.2) + 0.1;
   });
   const swarm = BEATS.find((b) => b.swarm);
   const low = BEATS[BEATS.length - 1];

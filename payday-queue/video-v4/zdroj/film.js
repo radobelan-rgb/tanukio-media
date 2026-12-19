@@ -332,10 +332,10 @@
       let x = FRONT - slot * GAP, y = FLOOR - slot * 40, s = 1.15 * Math.pow(0.86, slot), alpha = 1, rot = 0;
       // stepping hop while the queue moves
       for (let j = 0; j < i; j++) y += hopY(t, BEATS[j].shift, BEATS[j].shift + 0.4, 18);
-      if (t >= b.pay) { // walk into the door
-        const k = easeIO(win(t, b.pay, b.payEnd));
-        x = lerp(FRONT, DOOR.x + DOOR.w / 2, k); y = lerp(FLOOR, DOOR.y + DOOR.h - 6, k) + hopY(t, b.pay, b.payEnd, b.slip ? 8 : 30);
-        s = lerp(1.15, 0.6, k); alpha = 1 - win(t, b.payEnd - 0.12, b.payEnd);
+      if (t >= b.go) { // walk into the door
+        const k = easeIO(win(t, b.go, b.goEnd));
+        x = lerp(FRONT, DOOR.x + DOOR.w / 2, k); y = lerp(FLOOR, DOOR.y + DOOR.h - 6, k) + hopY(t, b.go, b.goEnd, b.slip ? 8 : 30);
+        s = lerp(1.15, 0.6, k); alpha = 1 - win(t, b.goEnd - 0.12, b.goEnd);
       }
       if (alpha <= 0 || x < -200) return;
       const tk = talking(t, b.id);
@@ -371,7 +371,7 @@
     if (tk) mouth = { open: 0.15 + 0.85 * tk.open, wide: 0.4 };
     const line = tk && tk.v.key;
     if (t < ev.doorOpen) { pose = 'point'; look = -0.2; }
-    if (line === 't28') { pose = 'point'; look = 0.6; expr = 'sly'; }
+    if (line === 't28b') { pose = 'point'; look = 0.6; expr = 'sly'; }
     let handL; if (t >= ev.notYou - 0.1 && t < low.pay + 0.15) { pose = 'crossed'; handL = [-300, -380]; expr = 'deadpan'; look = -0.8; }
     if (t >= low.pay + 0.15 && t < ev.slam + 0.2) { pose = 'crossed'; expr = 'disappointed'; look = 0.7; }
     if (t >= ev.slam + 0.2) { pose = 'shrug'; expr = 'sly'; look = 0.4; }

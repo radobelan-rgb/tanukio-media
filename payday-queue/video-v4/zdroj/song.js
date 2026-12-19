@@ -37,7 +37,7 @@ for (const it of swarmItems) { fx.addMono(I.pop(1600 + (it.k % 5) * 220, 30 + it
 ding(swarmItems[swarmItems.length - 1].t + 0.05, 0.5, 0.25);
 fx.addMono(I.thud(70, 0.16), ev.slam, 0.9);
 fx.addMono(I.thwack(), ev.slam, 0.35);
-fx.addMono(I.woodTick(0.8), ev.slam, 0.5);
+fx.addMono(I.pop(900, 7), ev.slam, 0.6);
 fx.addMono(I.boing(), ev.notYou + 0.2, 0.18, -0.3);
 // final sting under the question
 for (const n of ['C4', 'E4', 'G4', 'C5']) { const x = I.marimba(m(n), { thock: 0.2, decay: 0.9 }); keys.addMono(x, ev.title, 0.3); verb.addMono(x, ev.title, 0.25); }
@@ -48,6 +48,12 @@ for (const v of voice) {
   const L = sc.LINES[v.key]; if (!L) continue;
   const b = MIX.loadAudio(path.join(__dirname, L.file), { at: v.at, length: DURATION });
   b.mixInto(vo, v.who === 'tanuki' ? 1.0 : 0.9);
+  if (v.who === 'swarm') { // a crowd: the same line 3 more times, a beat apart, at other pitches
+    [[1, 0.09], [2, 0.17], [3, 0.26]].forEach(([n, dt]) => {
+      const c = MIX.loadAudio(path.join(__dirname, 'voices_crowd', `${v.key}_${n}.wav`), { at: v.at + dt, length: DURATION });
+      c.mixInto(vo, 0.5);
+    });
+  }
 }
 
 MIX.duck([drums, bass, keys], vo, { depth: 0.55 });
